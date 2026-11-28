@@ -201,7 +201,9 @@
 .rk-nav span { --tc:#ffffff; opacity:0.3; }
 .rk-nav svg { width:14px; height:14px; color:var(--tc); }
 .result-thumb { width:40px; height:28px; object-fit:cover; border-radius:3px; cursor:pointer; border:1px solid var(--border); vertical-align:middle; }
-.result-thumb.has-yt { border:2px solid #ff4444; }
+.result-wrap { position:relative; display:inline-block; vertical-align:middle; line-height:0; }
+/* 動画ありの印：結果画像の右下に YouTube のマーク */
+.yt-mark { position:absolute; right:2px; bottom:2px; width:13px; height:9px; pointer-events:none; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.6)); }
 
 /* モーダル */
 #img-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:1000; align-items:center; justify-content:center; flex-direction:column; padding:48px 16px 24px; }
@@ -301,6 +303,8 @@
 
 <script src="/js/common.js"></script>
 <script>
+// 動画ありの印（YouTube のマーク：赤い角丸に白い三角）
+const YT_MARK = '<svg class="yt-mark" viewBox="0 0 16 11" aria-label="YouTube"><rect width="16" height="11" rx="3" fill="#ff0000"/><path d="M6.4 3.2v4.6l4-2.3z" fill="#fff"/></svg>';
 renderNav();
 applyI18n();
 
@@ -608,7 +612,7 @@ async function loadRanking() {
               <td class="col-score ${fc ? 'frame-score' : ''}" style="text-align:right"><span class="score-val">${formatScore(r.approved_score)}</span></td>
               <td class="col-img img-col ${fc ? 'frame-img' : ''}" style="text-align:center">
                 ${r.approved_image_url && showImages
-                  ? `<img class="result-thumb${r.youtube_url ? ' has-yt' : ''}" src="${escHtml(thumbUrl(r.approved_image_url))}" alt="result" loading="lazy" onclick="openModal('${escHtml(r.approved_image_url)}','${r.youtube_url ? escHtml(r.youtube_url) : ''}',${r.youtube_score ? r.youtube_score : 'null'})">`
+                  ? `<span class="result-wrap"><img class="result-thumb" src="${escHtml(thumbUrl(r.approved_image_url))}" alt="result" loading="lazy" onclick="openModal('${escHtml(r.approved_image_url)}','${r.youtube_url ? escHtml(r.youtube_url) : ''}',${r.youtube_score ? r.youtube_score : 'null'})">${r.youtube_url ? YT_MARK : ''}</span>`
                   : ''}
               </td>
               <td class="col-title ${fc ? 'frame-title' : ''}" style="font-size:0.8rem;color:#fff">${r.equipped_title ? `<span class="title-tooltip-wrap">「${escHtml(r.equipped_title)}」${r.equipped_title_desc ? `<span class="title-tooltip">${escHtml(r.equipped_title_desc)}</span>` : ''}</span>` : '-'}</td>
