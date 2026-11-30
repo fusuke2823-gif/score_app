@@ -776,6 +776,9 @@ function applySgData(data) {
   updatePointsDisplay(data.points);
   currentPoints = data.points;
   document.getElementById('sg-pull-btn').disabled = !!data.progress.defeated_at;
+  document.getElementById('sg-reset-btn').disabled = !!data.progress.defeated_at;
+  // 倒したときに畳んだ引くボタンを、遊びモード・テストで最初から始めたときに戻す
+  setSgPullCollapsed(!!data.progress.defeated_at);
   sgLastProgress = data.progress;
   renderSgCost(data.pull_cost, data.free_left || 0);
   if (data.progress.defeated_at) {
