@@ -116,7 +116,7 @@ async function sgPlayDefeat() {
   flash.className = 'sg-defeat-flash';
   document.body.appendChild(flash);
   setTimeout(() => flash.remove(), 800);
-  _sePlay('/sounds/ss_sound.mp3');
+  _sePlay('/sounds/ss_sound2_1.mp3');
   sgShake(true);
   // かけらが飛び散る
   for (let i = 0; i < 16; i++) {
@@ -157,7 +157,7 @@ async function sgPlayIntro(enemy, gimmick) {
   box.innerHTML = `<small>ENEMY APPEARS</small><b>${escHtml(enemy.name)}</b>${gimmick && gimmick.key !== 'normal' ? `<span>ギミック：${escHtml(gimmick.label)}</span>` : ''}`;
   card.appendChild(box);
   card.classList.add('is-intro');
-  _sePlay('/sounds/s_sound.mp3');
+  _sePlay('/sounds/ss_sound2_1.mp3');
   await new Promise(res => {
     let done = false;
     const end = () => { if (done) return; done = true; box.remove(); card.classList.remove('is-intro'); res(); };
@@ -410,7 +410,7 @@ function sgRewindCheck(check) {
     const tick = () => {
       if (done) return;
       light(i % N);
-      if (i % 4 === 0) _sePlay('/sounds/put_card.mp3');
+      if (i % 4 === 0) _sePlay('/sounds/put_card_old.mp3');
       if (i >= steps) return finish();
       const left = steps - i;
       i++;
@@ -426,7 +426,7 @@ function sgRewindCheck(check) {
 async function sgPlayRewind(rw, check, progress) {
   if (!check) return;
   if (check.result === 'safe') {
-    _sePlay('/sounds/s_sound.mp3');
+    // SAFE は音なし
     sgRwPop(`CHAIN ${progress.rewind_streak}!`, `次の10連 ×${sgRwMult(progress.rewind_streak)}`, 'is-safe');
     await sgSleep(sgT(900));
     return;
@@ -920,7 +920,7 @@ async function finishSgTurn(progress, defeated, awardedIcon) {
     const flip = document.getElementById('sg-ssr-flip');
     flip.classList.remove('flipped');
     document.getElementById('sg-defeat-overlay').classList.add('show');
-    setTimeout(() => { flip.classList.add('flipped'); _sePlay('/sounds/ss_sound.mp3'); }, sgT(900));
+    setTimeout(() => { flip.classList.add('flipped'); _sePlay('/sounds/turn.mp3'); }, sgT(900));
   }
 }
 
