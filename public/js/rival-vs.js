@@ -150,27 +150,7 @@ function render() {
       <div><b><span class="c-me">${d.total.w}</span> - <span class="c-rv">${d.total.l}</span></b><span>通算の勝ち負け</span></div>
       <div><b>${d.total.n}</b><span>対戦した回</span></div>
       <div><b class="c-me">${d.total.streak}</b><span>最長の連勝</span></div>
-    </div>
-    ${d.is_rival
-      ? '<button class="rv-remove" type="button" onclick="rvRemove()">ライバルから外す</button>'
-      : `<button class="btn btn-primary rv-add-here" type="button" onclick="rvAddThis(this)">${RV_PLUS}ライバルに登録</button>`}`;
-}
-
-async function rvRemove() {
-  if (!confirm(`${rvData.rival.username} さんをライバルから外しますか？`)) return;
-  try {
-    await apiFetch(`/rivals/${RV_ID}`, { method: 'DELETE' });
-    location.href = '/rate-ranking.html?rival=1';
-  } catch (err) { showToast(err.message, 'error'); }
-}
-async function rvAddThis(btn) {
-  btn.disabled = true;
-  try {
-    await apiFetch('/rivals', { method: 'POST', body: JSON.stringify({ user_id: RV_ID }) });
-    rvData.is_rival = true;
-    render();
-    showToast('ライバルに登録しました');
-  } catch (err) { btn.disabled = false; showToast(err.message, 'error'); }
+    </div>`;
 }
 
 (async () => {
@@ -188,6 +168,8 @@ async function rvAddThis(btn) {
       apiFetch(`/rivals/${RV_ID}/vs${q}`),
       apiFetch(`/users/rate-ranking?rivals=1${cur && !cur.current ? `&season=${encodeURIComponent(cur.key)}` : ''}`).catch(() => []),
     ]);
+    // ライバルでない人（外したあとに戻ってきたときなど）は見せずに、ライバルの画面へ
+    if (!d.is_rival) { location.replace('/rate-ranking.html?rival=1'); return; }
     rvData = d; rvRates = rates || [];
     render();
   } catch (err) {

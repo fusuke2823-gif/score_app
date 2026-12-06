@@ -322,7 +322,8 @@ let _eventData = null;
 let _rankingScope = 'public';
 
 // 内部ユーザーならスコープ切替ボタンを表示
-if (isInternal()) {
+// ライバルの画面では出さない（外部ランキングだけ）
+if (isInternal() && !RIVAL) {
   document.getElementById('scope-toggle').style.display = 'inline-flex';
 }
 

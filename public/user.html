@@ -334,7 +334,7 @@ function profileCard(data, isMe) {
     </div>`;
 }
 
-// ライバルに登録（ほかの人のページだけ）。登録ずみなら対戦の画面へ
+// ライバルに登録（ほかの人のページだけ）。登録済みなら対戦の画面へ
 async function renderRivalButton() {
   const el = document.getElementById('rv-user');
   if (!el) return;

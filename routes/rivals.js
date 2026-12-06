@@ -127,6 +127,7 @@ router.get('/:id/vs', async (req, res) => {
     const rv = prof.find(p => p.id === rid), me = prof.find(p => p.id === req.user.id);
     if (!rv) return res.status(404).json({ error: 'ユーザーが見つかりません' });
     const isRival = (await pool.query('SELECT 1 FROM rivals WHERE user_id = $1 AND rival_id = $2', [req.user.id, rid])).rows.length > 0;
+    if (!isRival) return res.json({ is_rival: false }); // 見られるのは自分のライバルだけ
     const season = await seasonOf(req);
 
     // 通算（全シーズン）

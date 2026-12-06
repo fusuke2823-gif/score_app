@@ -2,6 +2,7 @@
 //   ranking.html?rival=1（今回）・rate-ranking.html?rival=1（シーズン成績）・rival-vs.html・user.html で使う
 const RIVAL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="8" r="3"/><circle cx="16.5" cy="8" r="3"/><path d="M2.5 19c0-3 2.2-5 5-5 1.3 0 2.4.4 3.2 1.1M21.5 19c0-3-2.2-5-5-5-1.3 0-2.4.4-3.2 1.1"/><path d="M12 13.2l-1.3 2.6h2.6L12 18.4" stroke-width="1.4"/></svg>';
 const RV_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const RV_LIST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>';
 const RV_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
 let _rivals = null; // { max, list }
@@ -29,7 +30,7 @@ function rivalTopHtml(tab) {
         <a href="/ranking.html?rival=1" class="${tab === 'now' ? 'active' : ''}">今回</a>
         <a href="/rate-ranking.html?rival=1" class="${tab === 'season' ? 'active' : ''}">シーズン成績</a>
       </div>
-      <span class="rv-count">${r.list.length} / ${r.max}人</span>
+      <button type="button" class="rv-add-btn rv-list-btn" onclick="openRivalList()">${RV_LIST}一覧<small>${r.list.length}/${r.max}</small></button>
       ${left > 0 ? `<button type="button" class="rv-add-btn" onclick="openRivalAdd()">${RV_PLUS}追加</button>` : ''}
     </div>`;
 }
@@ -100,7 +101,7 @@ async function rivalSearch() {
       <div class="rv-add-item">
         <span class="rank-avatar">${rivalAvatar(u)}</span>
         <b>${escHtml(u.username)}</b>
-        ${u.is_rival ? '<span class="rv-add-on">登録ずみ</span>'
+        ${u.is_rival ? '<span class="rv-add-on">登録済み</span>'
           : `<button type="button" class="btn btn-sm btn-primary" ${full ? 'disabled' : ''} onclick="rivalAdd(${u.id}, this)">追加</button>`}
       </div>`).join('') : '<p class="rv-add-none">見つかりませんでした</p>';
   } catch (err) {
@@ -112,7 +113,7 @@ async function rivalAdd(id, btn) {
   try {
     await apiFetch('/rivals', { method: 'POST', body: JSON.stringify({ user_id: id }) });
     await loadRivals(true);
-    btn.outerHTML = '<span class="rv-add-on">登録ずみ</span>';
+    btn.outerHTML = '<span class="rv-add-on">登録済み</span>';
     rivalAddNote();
     if (_rivals.list.length >= _rivals.max) document.querySelectorAll('#rv-add-list button').forEach(b => { b.disabled = true; });
     if (typeof onRivalsChanged === 'function') onRivalsChanged();
@@ -121,7 +122,61 @@ async function rivalAdd(id, btn) {
     showToast(err.message, 'error');
   }
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRivalAdd(); });
+// ===== 登録しているライバルの一覧（ここから外せる） =====
+function openRivalList() {
+  let m = document.getElementById('rv-listm');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'rv-listm';
+    m.className = 'fl-modal';
+    m.hidden = true;
+    m.onclick = e => { if (e.target === m) closeRivalList(); };
+    m.innerHTML = `
+      <div class="fl-box">
+        <div class="fl-head">${RIVAL_ICON}ライバルの一覧<button type="button" class="fl-x" onclick="closeRivalList()" aria-label="閉じる"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="fl-body" id="rv-listm-body"></div>
+      </div>`;
+    document.body.appendChild(m);
+    if (typeof initSheetSwipe === 'function') initSheetSwipe(m);
+  }
+  m.hidden = false;
+  lockBodyScroll();
+  renderRivalList();
+}
+function closeRivalList() {
+  const m = document.getElementById('rv-listm');
+  if (!m || m.hidden) return;
+  m.hidden = true;
+  unlockBodyScroll();
+}
+function renderRivalList() {
+  const r = _rivals || { max: 5, list: [] };
+  const body = document.getElementById('rv-listm-body');
+  body.innerHTML = `
+    <p class="rv-add-note">${r.list.length} / ${r.max}人（相手には知られません）</p>
+    ${r.list.length ? r.list.map(u => `
+      <div class="rv-add-item">
+        <a class="rank-avatar" href="/rival-vs.html?id=${u.id}">${rivalAvatar(u)}</a>
+        <b><a href="/rival-vs.html?id=${u.id}" class="rv-listm-name">${escHtml(u.username)}</a></b>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="rivalRemoveFromList(${u.id}, this)">外す</button>
+      </div>`).join('') : '<p class="rv-add-none">まだライバルがいません</p>'}
+    ${r.list.length < r.max ? `<button type="button" class="btn btn-primary rv-listm-add" onclick="closeRivalList();openRivalAdd()">${RV_PLUS}ライバルを追加</button>` : ''}`;
+}
+async function rivalRemoveFromList(id, btn) {
+  const u = (_rivals?.list || []).find(x => x.id === id);
+  if (!confirm(`${u ? u.username : ''} さんをライバルから外しますか？`)) return;
+  btn.disabled = true;
+  try {
+    await apiFetch(`/rivals/${id}`, { method: 'DELETE' });
+    await loadRivals(true);
+    renderRivalList();
+    if (typeof onRivalsChanged === 'function') onRivalsChanged();
+  } catch (err) {
+    btn.disabled = false;
+    showToast(err.message, 'error');
+  }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeRivalAdd(); closeRivalList(); } });
 
 function rivalAvatar(u) {
   return u.icon_url
