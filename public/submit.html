@@ -185,6 +185,8 @@
 </div>
 
 
+<script src="/js/tour-core.js"></script>
+<script src="/js/submit-tour.js"></script>
 <script src="/js/common.js"></script>
 <script>
 renderNav();
@@ -253,6 +255,7 @@ async function loadEvents() {
       if (e.submission_end && now > new Date(e.submission_end)) return false;
       return true;
     });
+    window._sbActive = active;
     if (active.length === 0) {
       sel.disabled = true;
       sel.options[0].textContent = t('submit.no_events');
@@ -280,6 +283,7 @@ async function loadEvents() {
     sel.addEventListener('change', () => { markEventCards(); loadMyScores(); });
     markEventCards();
     loadMyScores();
+    if (typeof maybeStartSubmitTour === 'function') maybeStartSubmitTour(active);
   } catch (err) {
     showAlert('#alert', err.message);
   }
@@ -445,6 +449,7 @@ async function doSubmit(isAnon) {
     showPreview(null);
     document.getElementById('youtube-input').value = '';
     loadMyScores();
+    if (typeof maybeShowMultiAttrTip === 'function') maybeShowMultiAttrTip(eventId);
   } catch (err) {
     showToast(err.message, 'error');
   } finally {

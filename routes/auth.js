@@ -88,12 +88,28 @@ router.get('/me', authenticateToken, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT u.id, u.username, u.role, u.oshi_character, u.is_internal, u.created_at, u.user_code, (u.google_id IS NOT NULL) AS has_google,
-              gi.image_url AS equipped_icon_url, gi.rarity AS equipped_icon_rarity
+              gi.image_url AS equipped_icon_url, gi.rarity AS equipped_icon_rarity,
+              u.submit_tour_done, u.top_tour_done, EXISTS (SELECT 1 FROM scores s WHERE s.user_id = u.id) AS has_posted,
+              EXISTS (SELECT 1 FROM scores s WHERE s.user_id = u.id GROUP BY s.event_id HAVING COUNT(*) >= 2) AS multi_attr_posted
        FROM users u LEFT JOIN gacha_icons gi ON gi.id = u.equipped_icon_id
        WHERE u.id = $1`,
       [req.user.id]
     );
     res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'サーバーエラー' });
+  }
+});
+
+// 画面の案内（submit：投稿画面、top：TOP画面）を最後まで見た・スキップした（もう出さない）
+const TOUR_COLUMNS = { submit: 'submit_tour_done', top: 'top_tour_done' };
+router.post('/me/tour-done', authenticateToken, async (req, res) => {
+  const col = TOUR_COLUMNS[req.body && req.body.tour];
+  if (!col) return res.status(400).json({ error: '案内の名前が正しくありません' });
+  try {
+    await pool.query(`UPDATE users SET ${col} = TRUE WHERE id = $1`, [req.user.id]);
+    res.json({ ok: true });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'サーバーエラー' });

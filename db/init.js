@@ -867,6 +867,10 @@ const initDB = async () => {
       -- シーズンを締めたときに渡した報酬（最終ランクに応じたポイント・LEGEND の称号）。終了の演出で見せる
       ALTER TABLE season_states ADD COLUMN IF NOT EXISTS reward_points INTEGER;
       ALTER TABLE season_states ADD COLUMN IF NOT EXISTS reward_title VARCHAR(100);
+      -- 投稿画面の案内（はじめての投稿）を最後まで見た・スキップした
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS submit_tour_done BOOLEAN NOT NULL DEFAULT FALSE;
+      -- TOP画面の案内（登録したばかりの人向け）を最後まで見た・スキップした
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS top_tour_done BOOLEAN NOT NULL DEFAULT FALSE;
     `);
 
     // フレームの種類（utils/frames.js）を frames テーブルにそろえる
