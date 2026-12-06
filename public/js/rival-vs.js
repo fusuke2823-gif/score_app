@@ -24,7 +24,7 @@ function shortName(e) {
 
 // ===== 見出し：左に自分、右に相手、真ん中にシーズンの勝ち負け =====
 function headHtml(d) {
-  const p = (u, row) => `<div class="vs-p"><a href="/user.html?id=${u.id}"><span class="rank-avatar">${rivalAvatar(u)}</span><b>${escHtml(u.username)}</b></a><span>${rivalRankHtml(row)}</span></div>`;
+  const p = (u, row) => `<div class="vs-p"><a href="/user.html?id=${u.id}"><span class="rank-avatar">${rivalAvatar(u)}</span><b>${escHtml(u.username)}</b></a><span>${rivalRankHtml(row, false)}</span></div>`;
   const s = d.summary;
   return `<div class="vs-head">
     <span class="vs-bg">VS</span>
@@ -69,7 +69,6 @@ function sumHtml(d) {
   const cmp = (a, b, lowIsGood = false) => (a == null || b == null || a === b ? 0 : (lowIsGood ? a < b : a > b) ? 1 : -1);
   const pct = v => (s.n ? `${Math.round(v / s.n * 100)}%` : '-');
   return `<div class="sum">
-    ${row(`${s.w}勝`, '勝ち負け', `${s.l}勝`, cmp(s.w, s.l))}
     ${row(pct(s.w), '勝率', pct(s.l), s.n ? cmp(s.w, s.l) : 0)}
     ${row(`${me.joined}回`, '参加回数', `${rv.joined}回`, cmp(me.joined, rv.joined))}
     ${row(avgRank(me.avg_rank), '平均順位', avgRank(rv.avg_rank), cmp(me.avg_rank, rv.avg_rank, true))}
