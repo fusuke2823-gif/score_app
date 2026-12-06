@@ -492,12 +492,15 @@ function renderEventHead(event) {
   const period = start && end ? `${fmt(start)} 〜 ${fmt(end)}` : end ? `〜 ${fmt(end)}` : '';
   const num = (event.name.match(/#\s*(\d+)/) || [])[1];
   const img = event.enemies && event.enemies[0] && event.enemies[0].image_url;
+  // ライバルの画面では TOP のイベントカードと同じく、期間の代わりに最初の敵の弱点の属性
+  const weak = ((event.enemies && event.enemies[0] && event.enemies[0].weak_attributes) || '').split(',').map(x => x.trim()).filter(Boolean);
+  const weakHtml = weak.map(x => attrBadge(x, true)).join('');
   return `<div class="rk-head t-${type[0]}">
     ${num ? `<span class="rk-head-num">#${num}</span>` : ''}
     <div class="rk-head-body">
       <div class="rk-head-type">${type[1]}</div>
       <h1 class="rk-head-name">${escHtml(event.name)}</h1>
-      <div class="rk-head-meta">${status ? `<span class="rk-status ${cls}">${status}</span>` : ''}${period ? `<span>${escHtml(period)}</span>` : ''}</div>
+      <div class="rk-head-meta">${status ? `<span class="rk-status ${cls}">${status}</span>` : ''}${RIVAL ? weakHtml : period ? `<span>${escHtml(period)}</span>` : ''}</div>
       ${event.description ? `<div class="rk-head-desc">${escHtml(event.description)}</div>` : ''}
     </div>
     ${img ? `<img class="rk-head-img" src="${escHtml(thumbUrl(img))}" alt="">` : ''}
@@ -641,7 +644,7 @@ async function loadRanking() {
     if (infoBtn) infoBtn.textContent = '情報OFF';
     const selfRow = document.querySelector('tr[data-is-self="1"]');
     const starBtn = document.getElementById('scroll-to-self-btn');
-    if (starBtn) starBtn.style.display = selfRow ? '' : 'none';
+    if (starBtn) starBtn.style.display = selfRow && !RIVAL ? '' : 'none'; // ライバルの画面は短いので出さない
   } catch (err) {
     rankEl.innerHTML = `<div class="alert alert-error">${escHtml(err.message)}</div>`;
   }
