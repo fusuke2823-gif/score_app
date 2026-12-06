@@ -1051,8 +1051,6 @@ tr[data-is-self="1"]:not(.rank-1):not(.rank-2):not(.rank-3) .rank-num { color: #
 .nt-head b { font-size: 0.98rem; }
 .nt-gear, .nt-back { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px 6px; border-radius: 8px; font-size: 0.8rem; display: flex; }
 .nt-gear:hover, .nt-back:hover { color: #fff; background: rgba(255,255,255,0.06); }
-.nt-head .nt-back + b { flex: 1; text-align: center; }
-.nt-head span:empty { width: 52px; }
 .nt-card { margin: 0 0 10px; padding: 12px; border-radius: 12px; background: rgba(255,77,101,0.1); border: 1px solid rgba(255,77,101,0.4); }
 .nt-card b { display: block; font-size: 0.88rem; margin-bottom: 3px; }
 .nt-card p { margin: 0 0 8px; font-size: 0.78rem; color: #d8d6ea; line-height: 1.6; }
