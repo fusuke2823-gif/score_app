@@ -5,7 +5,7 @@ const cloudinary = require('cloudinary').v2;
 const pool = require('../db/index');
 const { authenticateToken, requireAdmin } = require('../middleware/auth');
 const { approveScoreRow } = require('./rankUtils');
-const { noticeScoreReview, noticeResults, addNotices } = require('../utils/notify');
+const { noticeScoreReview, noticeResults, addNotices, rivalBefore, noticeRivalOvertake } = require('../utils/notify');
 const { fetchUsage } = require('../utils/cloudinary');
 const { GIMMICKS, gimmickSummary } = require('../utils/specialGachaGimmicks');
 const { DIST_BONUS_KEYS, getDistBonusSettings, computeExternalDistribution } = require('../utils/distribution');
@@ -157,8 +157,10 @@ router.post('/scores/:id/approve', async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const before = await rivalBefore(client, req.params.id);
     const { score, overwritten } = await approveScoreRow(client, req.params.id, { overrideScore, overrideAttribute, overrideEventId, clearYoutube });
     await noticeScoreReview(client, score.id, true);
+    await noticeRivalOvertake(client, before, score.id);
     await client.query('COMMIT');
     res.json({
       message: (clearYoutube ? 'スコアのみ承認しました' : '承認しました') + (overwritten ? '（変更先の既存スコアを上書きしました）' : ''),

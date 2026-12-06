@@ -126,12 +126,19 @@ router.get('/rate-ranking', optionalAuth, async (req, res) => {
   const isAdmin = !!(req.user && req.user.role === 'admin');
   try {
     const scopeFilter = '';
+    // ?rivals=1：自分とライバルだけ（ライバルの画面のシーズン成績。ランクに関係なく全員）
+    const only = req.query.rivals && req.user
+      ? [req.user.id, ...(await pool.query('SELECT rival_id FROM rivals WHERE user_id = $1', [req.user.id])).rows.map(r => r.rival_id)]
+      : null;
     // 管理者は C まで全員、ほかの人は X 以上
-    const ranksFilter = isAdmin ? "('C','B','A','S','X','Ex','Legend')" : "('X','Ex','Legend')";
+    const ranksFilter = isAdmin || only ? "('C','B','A','S','X','Ex','Legend')" : "('X','Ex','Legend')";
     // 締めた過去のシーズン：シーズン最後の水準からランクとレートを出す
     if (req.query.season) {
       const done = await pool.query('SELECT 1 FROM seasons_done WHERE season_key = $1', [req.query.season]);
-      if (done.rows.length) return res.json(await pastSeasonRanking(req.query.season, scopeFilter, isAdmin));
+      if (done.rows.length) {
+        const list = await pastSeasonRanking(req.query.season, scopeFilter, isAdmin || !!only);
+        return res.json(only ? list.filter(r => only.includes(r.id)) : list);
+      }
     }
     // 今のシーズンにまだ参加していない人は出さない
     const live = await liveSeasonKey(pool);
@@ -151,9 +158,9 @@ router.get('/rate-ranking', optionalAuth, async (req, res) => {
        JOIN season_states st ON st.user_id = u.id AND st.season_key = $1 AND st.events > 0
        LEFT JOIN gacha_icons gi ON u.equipped_icon_id = gi.id
        LEFT JOIN frames f ON u.equipped_frame_id = f.id
-       WHERE u.comp_rank IN ${ranksFilter} ${scopeFilter}
+       WHERE u.comp_rank IN ${ranksFilter} ${scopeFilter} ${only ? 'AND u.id = ANY($2)' : ''}
        ORDER BY st.level DESC, st.total_pt DESC, u.id`,
-      [live]
+      only ? [live, only] : [live]
     );
     res.json(result.rows.map(r => ({ ...r, equipped_icon_url: optimizeUrl(r.equipped_icon_url) })));
   } catch (err) {

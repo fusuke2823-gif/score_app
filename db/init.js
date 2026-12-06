@@ -906,6 +906,16 @@ const initDB = async () => {
       -- 届かなかったときの理由（送り先のサーバーの返事）
       ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS last_error TEXT;
       ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS last_error_at TIMESTAMPTZ;
+      -- ライバル（routes/rivals.js）：自分が登録した相手（相手の許可はいらない・相手には見えない。1人5人まで）
+      CREATE TABLE IF NOT EXISTS rivals (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        rival_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        PRIMARY KEY (user_id, rival_id)
+      );
+      CREATE INDEX IF NOT EXISTS rivals_rival_idx ON rivals (rival_id);
+      -- ライバルの画面を最後に見た時刻（トップのボタンの赤い印：これより後に「抜かれた」が来ていたら出す）
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS rival_seen_at TIMESTAMPTZ;
     `);
 
     // フレームの種類（utils/frames.js）を frames テーブルにそろえる

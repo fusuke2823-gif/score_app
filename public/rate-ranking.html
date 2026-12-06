@@ -151,12 +151,15 @@
 </main>
 
 <script src="/js/common.js"></script>
+<script src="/js/rival.js"></script>
 <script>
 renderNav();
 applyI18n();
 
 const me = getUser();
 const IS_ADMIN = !!(me && me.role === 'admin');
+// ?rival=1：ライバルの画面の「シーズン成績」（自分とライバルのレート順位と、ライバルごとの対戦結果）
+const RIVAL = new URLSearchParams(location.search).get('rival') === '1';
 let showImages = true;
 let seasons = [];       // 新しい順
 let seasonKey = null;   // 見ているシーズン
@@ -417,13 +420,24 @@ async function load() {
   const se = viewing();
   // 集計中（シーズンは終わったが、最後の回の最終配布がまだ）：一覧・自分のカード・絞り込みを出さず、何もない状態に
   const seg = document.getElementById('rank-seg');
-  seg.hidden = !!se?.tallying;
+  seg.hidden = !!se?.tallying || RIVAL;
   // 絞り込みもシーズンの選択もないときは、帯ごと隠す（空の帯が残らないように）
   document.getElementById('rr-bar').hidden = seg.hidden && document.getElementById('season-pick').hidden;
   if (se?.tallying) {
     rows = [];
     document.getElementById('my-rate-area').innerHTML = '';
     el.innerHTML = `<div class="empty-state"><div class="empty-state-icon">${uiIcon('chart')}</div><p>${t('rate.tallying_note').replace('\n', '<br>')}</p></div>`;
+    if (RIVAL) loadRivalResults();
+    return;
+  }
+  if (RIVAL) {
+    try {
+      rows = await apiFetch(`/users/rate-ranking?rivals=1${se && !se.current ? `&season=${encodeURIComponent(se.key)}` : ''}`);
+      renderList();
+    } catch (err) {
+      el.innerHTML = `<div class="alert alert-error">${escHtml(err.message)}</div>`;
+    }
+    loadRivalResults();
     return;
   }
   try {
@@ -436,7 +450,65 @@ async function load() {
   }
 }
 
+// ===== ライバル（?rival=1） =====
+function rivalSetup() {
+  document.querySelector('main > .back-link').remove();
+  document.querySelector('main > .page-title').outerHTML = `<div id="rv-top">${rivalTopHtml('season')}</div>`;
+  document.title = 'ライバル - HBR';
+  const card = document.getElementById('rate-ranking-content').closest('.card');
+  card.insertAdjacentHTML('beforebegin', '<div class="rv-h" id="rv-h-rate"><b>レート順位</b><span>ライバルと自分</span></div>');
+  card.insertAdjacentHTML('afterend', '<div id="rv-results"></div>');
+}
+// ライバルごとの対戦結果（押すと1人との対戦の画面へ）
+async function loadRivalResults() {
+  const el = document.getElementById('rv-results');
+  const se = viewing();
+  try {
+    const r = await apiFetch(`/rivals/season${se ? `?season=${encodeURIComponent(se.key)}` : ''}`);
+    if (!r.list.length) { el.innerHTML = ''; return; }
+    el.innerHTML = `<div class="rv-h"><b>ライバルとの対戦結果</b><span>押すと詳しく見られます</span></div>
+      <div class="rv-list">${r.list.map(u => {
+        const tone = u.w > u.l ? 'win' : u.w < u.l ? 'lose' : '';
+        return `<a class="rv-item ${tone}" href="/rival-vs.html?id=${u.id}${se ? `&season=${encodeURIComponent(se.key)}` : ''}">
+          <span class="rank-avatar">${showImages ? rivalAvatar(u) : escHtml(u.username.charAt(0))}</span>
+          <span class="rv-item-info"><b>${escHtml(u.username)}</b><span class="rv-item-sub">${rivalRankHtml(rows.find(x => x.id === u.id))}</span></span>
+          <span class="rv-item-wl">
+            <span class="rv-wl"><b class="${u.w > u.l ? 'c-me' : ''}">${u.w}</b><small>勝</small><b class="${u.l > u.w ? 'c-rv' : ''}">${u.l}</b><small>敗</small></span>
+            <span class="rv-chips">${u.last.map(c => `<i class="${c}"></i>`).join('')}</span>
+          </span>
+          ${RV_CHEV.replace('<svg', '<svg class="rv-chev"')}
+        </a>`;
+      }).join('')}</div>`;
+  } catch (err) {
+    el.innerHTML = `<div class="alert alert-error">${escHtml(err.message)}</div>`;
+  }
+}
+function onRivalsChanged() {
+  document.getElementById('rv-top').innerHTML = rivalTopHtml('season');
+  rivalShowEmpty();
+  load();
+}
+// まだライバルがいないときは、表を出さずに案内だけ
+function rivalShowEmpty() {
+  const none = !_rivals || !_rivals.list.length;
+  document.getElementById('rate-ranking-content').closest('.card').hidden = none;
+  document.getElementById('rv-h-rate').hidden = none;
+  document.getElementById('season-head').hidden = none;
+  document.getElementById('rr-bar').style.display = none ? 'none' : '';
+  let em = document.getElementById('rv-empty');
+  if (none && !em) document.getElementById('rv-results').insertAdjacentHTML('beforebegin', `<div id="rv-empty">${rivalEmptyHtml()}</div>`);
+  if (!none && em) em.remove();
+}
+
 async function init() {
+  if (RIVAL) {
+    if (rivalNeedLogin()) return;
+    try { await loadRivals(); } catch {}
+    rivalMarkSeen();
+    rivalSetup();
+    rivalShowEmpty();
+    if (!_rivals || !_rivals.list.length) return;
+  }
   const [im, list, cur] = await Promise.all([
     apiFetch('/image-mode').catch(() => null),
     apiFetch('/users/seasons').catch(() => []),

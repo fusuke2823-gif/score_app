@@ -263,6 +263,7 @@
 </div>
 
 <script src="/js/common.js"></script>
+<script src="/js/rival.js"></script>
 <script>
 renderNav();
 applyI18n();
@@ -333,6 +334,32 @@ function profileCard(data, isMe) {
     </div>`;
 }
 
+// ライバルに登録（ほかの人のページだけ）。登録ずみなら対戦の画面へ
+async function renderRivalButton() {
+  const el = document.getElementById('rv-user');
+  if (!el) return;
+  try {
+    const r = await loadRivals(true);
+    const id = Number(userId);
+    const card = (sub, right, title = 'ライバルに登録') => `<span class="rv-ub-ic">${RIVAL_ICON}</span><span class="rv-ub-tx"><b>${title}</b><span>${sub}</span></span>${right}`;
+    if (r.list.some(u => u.id === id)) {
+      el.innerHTML = `<a class="rv-ub" href="/rival-vs.html?id=${id}">${card('対戦の結果を見る', RV_CHEV.replace('<svg', '<svg class="rv-ub-chev"'), 'ライバル登録中')}</a>`;
+    } else if (r.list.length >= r.max) {
+      el.innerHTML = `<div class="rv-ub">${card(`もう${r.max}人登録しています（上限${r.max}人）`, '<button type="button" class="btn btn-primary btn-sm" disabled>登録</button>')}</div>`;
+    } else {
+      el.innerHTML = `<div class="rv-ub">${card('毎回のスコアや勝ち負けを比べられます', '<button type="button" class="btn btn-primary btn-sm" onclick="rivalAddFromUser(this)">登録</button>')}</div>`;
+    }
+  } catch { el.innerHTML = ''; }
+}
+async function rivalAddFromUser(btn) {
+  btn.disabled = true;
+  try {
+    await apiFetch('/rivals', { method: 'POST', body: JSON.stringify({ user_id: Number(userId) }) });
+    showToast('ライバルに登録しました（相手には知られません）');
+    renderRivalButton();
+  } catch (err) { btn.disabled = false; showToast(err.message, 'error'); }
+}
+
 async function load() {
   try {
     const currentUser = getUser();
@@ -363,6 +390,7 @@ async function load() {
 
     const events = Object.values(eventMap).sort((a, b) => b.event_number - a.event_number);
 
+    if (!isMe && currentUser) setTimeout(renderRivalButton, 0);
     if (isMe) {
       document.getElementById('delete-btn-wrap').style.display = 'flex';
       if (meData && !meData.has_google) initGoogleLinkBtn();
@@ -370,6 +398,7 @@ async function load() {
 
     document.getElementById('content').innerHTML = `
       ${profileCard(data, isMe)}
+      ${!isMe && currentUser ? '<div id="rv-user" class="rv-user"></div>' : ''}
 
       ${isMe ? `
       <div id="edit-form-wrap" class="card" style="display:none;margin-bottom:24px">

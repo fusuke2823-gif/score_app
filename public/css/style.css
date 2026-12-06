@@ -1091,3 +1091,75 @@ tr[data-is-self="1"]:not(.rank-1):not(.rank-2):not(.rank-3) .rank-num { color: #
 .nt-inapp-btns { display: flex; gap: 8px; margin: 2px 0 8px; }
 .nt-inapp-btns .btn { flex: 1; }
 .nt-card p.nt-inapp-alt { font-size: 0.74rem; color: var(--text-muted); }
+
+/* ===== ライバル（public/js/rival.js） ===== */
+/* 今回とシーズン成績で同じ見た目に（ランキング画面の戻るに合わせる） */
+#rv-top .back-link { display: inline-block; margin-bottom: 14px; font-size: 0.85rem; color: rgba(232,232,240,0.75); }
+#rv-top .back-link:hover { color: var(--text-primary); }
+.rv-title { margin-bottom: 10px; }
+.rv-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+/* 今回 / シーズン成績：レートランキングの切り替えと同じ見た目 */
+.rv-seg { display: flex; padding: 3px; border-radius: 99px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+.rv-seg a { display: flex; align-items: center; height: 26px; padding: 0 13px; border-radius: 99px; font-size: 0.78rem; font-weight: bold; color: #c8c6dc; text-decoration: none; white-space: nowrap; }
+.rv-seg a:hover { color: #fff; text-decoration: none; }
+.rv-seg a.active { color: #fff; background: linear-gradient(135deg, #ff4d65, #a03070); box-shadow: 0 2px 10px rgba(255,77,101,0.45); }
+/* 背景の上にじかに置く文字は、薄くならないように明るめの色と影 */
+.rv-count { margin-left: auto; font-size: 0.76rem; font-weight: bold; color: #e8e8f0; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
+.rv-add-btn { display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 11px 0 8px; border-radius: 99px; border: 1px solid rgba(255,107,128,0.6); background: rgba(255,77,101,0.12);
+  color: #fff; font: inherit; font-size: 0.76rem; font-weight: bold; cursor: pointer; white-space: nowrap; }
+.rv-add-btn svg { width: 14px; height: 14px; }
+.rv-add-btn:hover { background: rgba(255,77,101,0.24); }
+.rv-empty .empty-state-icon svg { width: 44px; height: 44px; }
+.rv-empty p { line-height: 1.7; }
+.rv-empty small { color: var(--text-muted); }
+.rv-empty .btn svg { width: 16px; height: 16px; margin-right: 4px; }
+/* 探して追加するシート */
+#rv-add .fl-head > svg { width: 20px; height: 20px; }
+.rv-add-note { margin: 6px 0 10px; font-size: 0.76rem; color: var(--text-muted); }
+.rv-add-list { margin-top: 10px; min-height: 120px; }
+.rv-add-item { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid rgba(255,255,255,0.06); }
+.rv-add-item:first-child { border-top: none; }
+.rv-add-item b { flex: 1; min-width: 0; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-add-on { font-size: 0.74rem; color: var(--text-muted); }
+.rv-add-none { font-size: 0.82rem; color: var(--text-muted); text-align: center; padding: 20px 0; }
+/* 今回：スコアの下に自分との差（相手が上なら赤、下なら緑）。まだ出していないライバル */
+.rv-diff { display: block; font-size: 0.68rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rv-diff.up { color: #ff8a9a; } .rv-diff.down { color: #6ee7a0; } .rv-diff.even { color: var(--text-muted); }
+#ranking-content tr.rv-unposted td { opacity: 0.55; }
+.rv-unposted-label { font-size: 0.78rem; color: var(--text-muted); }
+.rv-norate { font-size: 0.7rem; color: var(--text-muted); }
+/* シーズン成績：見出しと、ライバルごとの対戦結果の一覧 */
+.rv-h { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 2px 10px; }
+.rv-h b { font-size: 1rem; text-shadow: 0 1px 3px rgba(0,0,0,0.9); } .rv-h span { font-size: 0.75rem; color: #d8d6ea; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
+.rv-list { border-radius: 12px; overflow: hidden; background: var(--bg-card); border: 1px solid var(--border); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+.rv-item { --rt: #888; position: relative; display: flex; align-items: center; gap: 10px; padding: 11px 12px 11px 16px; color: inherit; text-decoration: none; border-top: 1px solid rgba(255,255,255,0.06); }
+.rv-item.win { --rt: #ff4d65; } .rv-item.lose { --rt: #5ee2ff; }
+.rv-item:first-child { border-top: none; }
+.rv-item::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--rt); }
+.rv-item:hover { background: var(--bg-card2); text-decoration: none; }
+.rv-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rv-item-info b { font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-item-sub { display: flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--text-muted); }
+.rv-item-sub img { height: 16px; }
+.rv-item-wl { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.rv-wl { display: flex; align-items: baseline; gap: 2px; }
+.rv-wl b { font-family: "Bebas Neue", "Zen Kaku Gothic New", sans-serif; font-size: 1.7rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.rv-wl small { font-size: 0.75rem; font-weight: bold; color: var(--text-secondary); margin-right: 4px; }
+.rv-wl small:last-child { margin-right: 0; }
+.c-me { color: #ff4d65; } .c-rv { color: #5ee2ff; }
+.rv-chips { display: flex; gap: 3px; } .rv-chips i { width: 9px; height: 9px; border-radius: 2px; background: rgba(255,255,255,0.12); }
+.rv-chips i.w { background: #ff4d65; box-shadow: 0 0 5px rgba(255,77,101,0.7); } .rv-chips i.l { background: rgba(94,226,255,0.8); } .rv-chips i.d { background: rgba(255,255,255,0.45); }
+.rv-chev { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }
+/* ユーザーページの「ライバルに登録」：ほかのカードと同じ枠に、説明と登録ボタン */
+.rv-user { margin: -8px 0 18px; }
+.rv-ub { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); color: inherit; text-decoration: none; }
+a.rv-ub:hover { background: var(--bg-card2); text-decoration: none; color: inherit; }
+.rv-ub-ic { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  color: #ff8a9b; background: rgba(255,77,101,0.12); border: 1px solid rgba(255,77,101,0.35); }
+.rv-ub-ic svg { width: 22px; height: 22px; }
+.rv-ub-tx { flex: 1; min-width: 0; }
+.rv-ub-tx b { display: block; font-size: 0.9rem; }
+.rv-ub-tx span { font-size: 0.72rem; color: var(--text-muted); }
+.rv-ub .btn { flex-shrink: 0; }
+.rv-ub-chev { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }

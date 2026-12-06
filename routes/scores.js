@@ -6,6 +6,7 @@ const pool = require('../db/index');
 const { authenticateToken } = require('../middleware/auth');
 const { extractScoreResult, isAiCheckEnabled } = require('../utils/gemini');
 const { approveScoreRow } = require('./rankUtils');
+const { rivalBefore, noticeRivalOvertake } = require('../utils/notify');
 const { getAttrCheckMode, judgeSubmission } = require('../utils/attrJudge');
 
 const upload = multer({
@@ -186,7 +187,9 @@ async function runAiCheckInBackground({ scoreId, imageUrl, buffer, mimeType, eve
         await client.query('BEGIN');
         const check = await client.query('SELECT status FROM scores WHERE id = $1 FOR UPDATE', [scoreId]);
         if (check.rows[0]?.status === 'pending') {
-          await approveScoreRow(client, scoreId, { adminNote: 'AI自動承認' });
+          const before = await rivalBefore(client, scoreId);
+          const { score } = await approveScoreRow(client, scoreId, { adminNote: 'AI自動承認' });
+          await noticeRivalOvertake(client, before, score.id);
         }
         await client.query('COMMIT');
       } catch (err) {

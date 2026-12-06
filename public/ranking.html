@@ -302,14 +302,18 @@
 </div>
 
 <script src="/js/common.js"></script>
+<script src="/js/rival.js"></script>
 <script>
 // 動画ありの印（YouTube のマーク：赤い角丸に白い三角）
 const YT_MARK = '<svg class="yt-mark" viewBox="0 0 16 11" aria-label="YouTube"><rect width="16" height="11" rx="3" fill="#ff0000"/><path d="M6.4 3.2v4.6l4-2.3z" fill="#fff"/></svg>';
 renderNav();
 applyI18n();
 
-const eventId = getParam('id');
-if (!eventId) location.href = '/index.html';
+// ?rival=1：ライバルの画面の「今回」（自分とライバルだけを並べ直した表。回を指定しなければ受付中の回）
+const RIVAL = getParam('rival') === '1';
+let eventId = getParam('id');
+if (!eventId && !RIVAL) location.href = '/index.html';
+let _rvMyScore = null;
 let showImages = true;
 let _eventNotes = [];
 
@@ -367,18 +371,19 @@ async function loadEvent() {
     const event = await apiFetch(`/events/${eventId}`);
     _eventData = event;
     updateSubmitButton();
-    document.title = `${event.name} - HBR`;
+    document.title = RIVAL ? 'ライバル - HBR' : `${event.name} - HBR`;
 
     document.getElementById('event-header').innerHTML = `
+      ${RIVAL ? `<div id="rv-top">${rivalTopHtml('now')}</div>` : ''}
       <div class="rk-top">
-        <a class="back-link" href="/index.html">${t('event.back')}</a>
+        ${RIVAL ? '' : `<a class="back-link" href="/index.html">${t('event.back')}</a>`}
         <div class="rk-nav" id="rk-nav"></div>
       </div>
       ${renderEventHead(event)}
     `;
     renderEventNav(event);
 
-    renderCoop(event);
+    if (!RIVAL) renderCoop(event);
 
     let enemySectionHtml = '';
     if (event.enemies && event.enemies.length > 0) {
@@ -426,7 +431,7 @@ async function loadEvent() {
         </div>`;
       _eventNotes = event.notes;
     }
-    if (enemySectionHtml) {
+    if (enemySectionHtml && !RIVAL) {
       document.getElementById('enemy-section').innerHTML = enemySectionHtml;
     }
 
@@ -462,7 +467,7 @@ async function renderEventNav(event) {
     if (!e) return `<span class="${cls}" aria-hidden="true">${cls === 'prev' ? svg : ''}${fallback}${cls === 'next' ? svg : ''}</span>`;
     const txt = escHtml(label(e) || fallback);
     const tc = e.event_type === 'score_attack_ex' ? 'ex' : e.event_type === 'seraph' ? 'seraph' : 'score';
-    return `<a class="${cls} t-${tc}" href="/ranking.html?id=${encodeURIComponent(e.id)}" title="${escHtml(e.name)}">${cls === 'prev' ? svg : ''}${txt}${cls === 'next' ? svg : ''}</a>`;
+    return `<a class="${cls} t-${tc}" href="/ranking.html?${RIVAL ? 'rival=1&' : ''}id=${encodeURIComponent(e.id)}" title="${escHtml(e.name)}">${cls === 'prev' ? svg : ''}${txt}${cls === 'next' ? svg : ''}</a>`;
   };
   document.getElementById('rk-nav').innerHTML =
     btn(list[i - 1], 'prev', NAV_PREV_SVG, t('ranking.prev')) + btn(list[i + 1], 'next', NAV_NEXT_SVG, t('ranking.next'));
@@ -561,7 +566,12 @@ async function loadRanking() {
 
   try {
     const attrs = [...selectedAttrs].join(',');
-    const ranking = await apiFetch(`/events/${eventId}/ranking?attributes=${encodeURIComponent(attrs)}&scope=${_rankingScope}`);
+    let ranking = await apiFetch(`/events/${eventId}/ranking?attributes=${encodeURIComponent(attrs)}&scope=${_rankingScope}`);
+    let unposted = [];
+    if (RIVAL) {
+      if (!_rivals || !_rivals.list.length) { rankEl.innerHTML = rivalEmptyHtml(); return; }
+      ({ ranking, unposted } = rivalFilter(ranking));
+    }
     const updatedEl = document.getElementById('ranking-updated');
     if (ranking.length > 0 && ranking[0].last_updated_at) {
       updatedEl.textContent = t('ranking.last_updated') + new Date(ranking[0].last_updated_at).toLocaleString(getLangLocale(), { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
@@ -569,7 +579,7 @@ async function loadRanking() {
       updatedEl.textContent = '';
     }
 
-    if (ranking.length === 0) {
+    if (ranking.length === 0 && !unposted.length) {
       rankEl.innerHTML = `<div class="empty-state">
         <div class="empty-state-icon">${uiIcon('chart')}</div>
         <p>${t('ranking.empty')}</p>
@@ -609,7 +619,7 @@ async function loadRanking() {
                 ${showAnon ? `<span style="color:#e8e8e8">${t('ranking.anonymous')}</span>` : r.is_anonymous ? `<a href="/user.html?id=${r.user_id}" style="color:#e8e8e8">${escHtml(r.username)}</a>` : `<a href="/user.html?id=${r.user_id}">${escHtml(r.username)}</a>`}
                 ${!showAnon && r.equipped_title ? `<span class="oshi-tag title-tooltip-wrap" style="font-size:0.75rem;color:#fff;margin-left:6px">「${escHtml(r.equipped_title)}」${r.equipped_title_desc ? `<span class="title-tooltip">${escHtml(r.equipped_title_desc)}</span>` : ''}</span>` : ''}
               </td>
-              <td class="col-score ${fc ? 'frame-score' : ''}" style="text-align:right"><span class="score-val">${formatScore(r.approved_score)}</span></td>
+              <td class="col-score ${fc ? 'frame-score' : ''}" style="text-align:right"><span class="score-val">${formatScore(r.approved_score)}</span>${RIVAL ? rivalDiff(r) : ''}</td>
               <td class="col-img img-col ${fc ? 'frame-img' : ''}" style="text-align:center">
                 ${r.approved_image_url && showImages
                   ? `<span class="result-wrap"><img class="result-thumb" src="${escHtml(thumbUrl(r.approved_image_url))}" alt="result" loading="lazy" onclick="openModal('${escHtml(r.approved_image_url)}','${r.youtube_url ? escHtml(r.youtube_url) : ''}',${r.youtube_score ? r.youtube_score : 'null'})">${r.youtube_url ? YT_MARK : ''}</span>`
@@ -619,6 +629,7 @@ async function loadRanking() {
               <td class="col-rank ${fc ? 'frame-title' : ''}" style="text-align:center">${renderCompRank(r.comp_rank, r.s_rate, r.x_rate, r.ex_rank, r.legend_rank)}</td>
             </tr>`;
           }).join(''); })()}
+          ${unposted.map(rivalUnpostedRow).join('')}
         </tbody>
       </table>`;
     updateTheadTop();
@@ -833,7 +844,62 @@ function initStickyTitle(eventName) {
 
 window.addEventListener('resize', updateTheadTop);
 
+// ===== ライバル（?rival=1） =====
+// 自分とライバルだけにして順位を付け直す。ライバルの匿名のスコアは出さない（出していないことにする）
+function rivalFilter(list) {
+  const meId = getUser().id;
+  const ids = new Set([meId, ..._rivals.list.map(r => r.id)]);
+  const kept = list.filter(r => ids.has(r.user_id) && (r.user_id === meId || !r.is_anonymous));
+  kept.forEach(r => { r.rank = 1 + kept.filter(o => Number(o.approved_score) > Number(r.approved_score)).length; });
+  _rvMyScore = kept.find(r => r.user_id === meId)?.approved_score ?? null;
+  const posted = new Set(kept.map(r => r.user_id));
+  return { ranking: kept, unposted: _rivals.list.filter(r => !posted.has(r.id)) };
+}
+// スコアの下に自分との差（相手が上なら赤、下なら緑）
+function rivalDiff(r) {
+  if (_rvMyScore == null || r.user_id === getUser().id) return '';
+  const d = Number(r.approved_score) - Number(_rvMyScore);
+  return `<span class="rv-diff ${d > 0 ? 'up' : d < 0 ? 'down' : 'even'}">${d > 0 ? '+' : d < 0 ? '-' : '±'}${Math.abs(d).toLocaleString('ja-JP')}</span>`;
+}
+// まだ出していないライバル（表の下に）
+function rivalUnpostedRow(u) {
+  return `<tr class="rv-unposted" data-uid="${u.id}">
+    <td><span class="rank-num">-</span></td><td></td>
+    <td class="col-avatar" data-icon-cell><a class="rank-avatar" href="/user.html?id=${u.id}">${showImages ? rivalAvatar(u) : escHtml(u.username.charAt(0))}</a></td>
+    <td data-name-cell><a href="/user.html?id=${u.id}">${escHtml(u.username)}</a></td>
+    <td class="col-score" style="text-align:right"><span class="rv-unposted-label">未投稿</span></td>
+    <td class="col-img"></td><td class="col-title">-</td><td class="col-rank"></td>
+  </tr>`;
+}
+// 回を指定しないとき：受付中の回（いくつかあれば番号の新しい回、同じ番号なら EX でないほう）、なければ最後に終わった回
+async function rivalPickEvent() {
+  const list = (await apiFetch('/events').catch(() => [])).filter(e => ['score_attack', 'seraph', 'score_attack_ex'].includes(e.event_type));
+  const now = new Date();
+  const open = list.filter(e => (!e.submission_start || new Date(e.submission_start) <= now) && (!e.submission_end || new Date(e.submission_end) > now))
+    .sort((a, b) => (b.event_number ?? 0) - (a.event_number ?? 0) || (a.event_type === 'score_attack_ex') - (b.event_type === 'score_attack_ex'));
+  if (open.length) return open[0].id;
+  const ended = list.filter(e => e.submission_end && new Date(e.submission_end) <= now).sort((a, b) => new Date(b.submission_end) - new Date(a.submission_end));
+  return ended[0]?.id || null;
+}
+// ライバルを追加したとき（rival.js から）
+function onRivalsChanged() {
+  const top = document.getElementById('rv-top');
+  if (top) top.innerHTML = rivalTopHtml('now');
+  loadRanking();
+}
+
 (async () => {
+  if (RIVAL) {
+    if (rivalNeedLogin()) return;
+    try { await loadRivals(); } catch {}
+    rivalMarkSeen();
+    if (!eventId) eventId = await rivalPickEvent();
+    if (!eventId) {
+      document.getElementById('event-header').innerHTML = `<div id="rv-top">${rivalTopHtml('now')}</div>`;
+      document.getElementById('ranking-content').innerHTML = `<div class="empty-state"><div class="empty-state-icon">${uiIcon('chart')}</div><p>${t('event.empty')}</p></div>`;
+      return;
+    }
+  }
   try { const m = await apiFetch('/image-mode'); showImages = m.showImages !== false; } catch {}
   loadEvent();
   updateFilterUI();

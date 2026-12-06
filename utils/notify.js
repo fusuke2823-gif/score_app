@@ -6,7 +6,7 @@
 const webpush = require('web-push');
 const pool = require('../db/index');
 
-const KINDS = ['event_open', 'deadline', 'score', 'result', 'season'];
+const KINDS = ['event_open', 'deadline', 'score', 'result', 'season', 'rival'];
 
 // ===== 鍵（VAPID）：環境変数にあればそれを、なければ初回に作って settings に保存する =====
 let _keys = null;
@@ -65,7 +65,8 @@ const TEXT = {
     deadline: d => ({ title: '締め切りまであと1日', body: `${names(d)}はまだ投稿していません。締め切り：${fmtDate(d.end)}` }),
     score_ok: d => ({ title: 'スコアが承認されました', body: `「${d.event}」${d.attribute}属性 ${num(d.score)}。ランキングに載りました` }),
     score_ng: d => ({ title: 'スコアが承認されませんでした', body: `「${d.event}」${d.attribute}属性${d.note ? `：${d.note}` : ''}。内容を確かめて、もう一度投稿してください` }),
-    result: d => ({ title: '結果が出ました', body: `「${d.event}」${d.rank}位（${d.participants}人中）。${num(d.points)}pt を受け取りました` }),
+    result: d => ({ title: '結果が出ました', body: `「${d.event}」${d.rank}位（${d.participants}人中）。${num(d.points)}pt を受け取りました${d.rv ? `。ライバル${d.rv.n}人中${d.rv.w}人に勝ちました` : ''}` }),
+    rival: d => ({ title: 'ライバルに抜かれました', body: `「${d.event}」で${d.rival}さんに抜かれました。受付が終わるまでに抜き返そう` }),
     season: d => ({ title: `${d.season}が終わりました`, body: `最終ランク ${d.rank === 'Legend' ? 'LEGEND' : d.rank}。報酬 ${num(d.points)}pt${d.title ? `と称号「${d.title}」` : ''}を受け取りました` }),
   },
   zh: {
@@ -74,7 +75,8 @@ const TEXT = {
     deadline: d => ({ title: '距離截止還有1天', body: `${names(d, 'zh')} 尚未投稿。截止：${fmtDate(d.end)}` }),
     score_ok: d => ({ title: '分數已通過審核', body: `「${zhName(d.event)}」${d.attribute}屬性 ${num(d.score)}。已登上排行榜` }),
     score_ng: d => ({ title: '分數未通過審核', body: `「${zhName(d.event)}」${d.attribute}屬性${d.note ? `：${d.note}` : ''}。請確認內容後再次投稿` }),
-    result: d => ({ title: '結果已公布', body: `「${zhName(d.event)}」第${d.rank}名（共${d.participants}人）。已獲得 ${num(d.points)}pt` }),
+    result: d => ({ title: '結果已公布', body: `「${zhName(d.event)}」第${d.rank}名（共${d.participants}人）。已獲得 ${num(d.points)}pt${d.rv ? `。贏過了${d.rv.n}位勁敵中的${d.rv.w}位` : ''}` }),
+    rival: d => ({ title: '被勁敵超越了', body: `在「${zhName(d.event)}」被${d.rival}超越了。在截止前超越回去吧` }),
     season: d => ({ title: `${zhSeason(d.season)}已結束`, body: `最終段位 ${d.rank === 'Legend' ? 'LEGEND' : d.rank}。已獲得獎勵 ${num(d.points)}pt${d.title ? `與稱號「${d.title}」` : ''}` }),
   },
 };
@@ -203,10 +205,69 @@ async function noticeScoreReview(client, scoreId, ok, note = null) {
     data: { ok, event: r.name, event_id: r.event_id, attribute: r.attribute, score: ok ? r.approved_score : null, note: ok ? null : (note || null) } }]);
 }
 
-// 最終配布の結果（rows: [{ user_id, rank, total }]）
+// 最終配布の結果（rows: [{ user_id, rank, total }]）。ライバルがいる人には、その回に出たライバルの何人に勝ったかも
 async function noticeResults(client, event, rows, participants) {
+  const rv = await rivalWins(client, event.id, rows.map(r => r.user_id));
   await addNotices(client, rows.map(r => ({ user_id: r.user_id, kind: 'result', url: `/ranking.html?id=${event.id}`,
-    data: { event: event.name, event_id: event.id, rank: Number(r.rank), participants, points: r.total } })));
+    data: { event: event.name, event_id: event.id, rank: Number(r.rank), participants, points: r.total, ...(rv.has(r.user_id) ? { rv: rv.get(r.user_id) } : {}) } })));
+}
+async function rivalWins(client, eventId, userIds) {
+  const out = new Map();
+  const pairs = (await client.query('SELECT user_id, rival_id FROM rivals WHERE user_id = ANY($1)', [userIds])).rows;
+  if (!pairs.length) return out;
+  const R = require('./rivals');
+  const stats = await R.overallStats(client, [eventId], [...new Set(pairs.flatMap(p => [p.user_id, p.rival_id]))]);
+  for (const p of pairs) {
+    const res = R.result(R.pick(stats, eventId, p.user_id, true), R.pick(stats, eventId, p.rival_id, false));
+    if (!res) continue;
+    const v = out.get(p.user_id) || { n: 0, w: 0 };
+    v.n++; if (res === 'w') v.w++;
+    out.set(p.user_id, v);
+  }
+  return out;
+}
+
+// ライバルに抜かれた（受付中の回だけ。同じ回・同じ相手には1回だけ）
+//   承認の前に rivalBefore で承認前のスコアを控え、承認のあとに noticeRivalOvertake で比べる。
+//   抜いた人のスコアが匿名なら知らせない（誰のスコアか分かってしまうので）。比べるのは公開ランキングのベスト
+const SCORE_ROW = 'SELECT id, user_id, event_id, approved_score::float AS score, is_anonymous, ranking_scope FROM scores WHERE id = $1';
+const countable = r => r && r.score != null && !r.is_anonymous && ['public', 'external'].includes(r.ranking_scope);
+async function rivalBefore(client, scoreId) {
+  return (await client.query(SCORE_ROW, [scoreId])).rows[0] || null;
+}
+async function noticeRivalOvertake(client, before, scoreId) {
+  const now = (await client.query(SCORE_ROW, [scoreId])).rows[0];
+  if (!countable(now)) return;
+  const ev = (await client.query(
+    `SELECT id, name FROM events WHERE id = $1 AND is_active = TRUE AND (submission_start IS NULL OR submission_start <= NOW())
+       AND (submission_end IS NULL OR submission_end > NOW())`, [now.event_id]
+  )).rows[0];
+  if (!ev) return;
+  const watchers = (await client.query('SELECT user_id FROM rivals WHERE rival_id = $1', [now.user_id])).rows.map(r => r.user_id);
+  if (!watchers.length) return;
+  // 抜いた人の、この行のほかのベスト（承認の前後で変わらない）と、承認の前のこの行
+  const other = (await client.query(
+    `SELECT MAX(approved_score)::float AS s FROM scores WHERE user_id = $1 AND event_id = $2 AND id <> $3
+       AND approved_score IS NOT NULL AND is_anonymous = FALSE AND ranking_scope IN ('public', 'external')`, [now.user_id, now.event_id, now.id]
+  )).rows[0].s;
+  const prevRow = before && before.id === now.id && before.event_id === now.event_id && countable(before) ? before.score : null;
+  const prev = Math.max(other ?? -1, prevRow ?? -1);
+  const cur = Math.max(other ?? -1, now.score);
+  const mine = (await client.query(
+    `SELECT user_id, MAX(approved_score)::float AS s FROM scores WHERE user_id = ANY($1) AND event_id = $2
+       AND approved_score IS NOT NULL AND ranking_scope IN ('public', 'external') GROUP BY user_id`, [watchers, now.event_id]
+  )).rows;
+  const name = (await client.query('SELECT username FROM users WHERE id = $1', [now.user_id])).rows[0]?.username || '';
+  const rows = [];
+  for (const m of mine) {
+    if (!(cur > m.s && prev <= m.s)) continue;
+    const key = `rival:${ev.id}:${m.user_id}:${now.user_id}`;
+    const ins = await client.query('INSERT INTO notify_sent (key) VALUES ($1) ON CONFLICT DO NOTHING', [key]);
+    if (!ins.rowCount) continue;
+    rows.push({ user_id: m.user_id, kind: 'rival', url: `/ranking.html?rival=1&id=${ev.id}`,
+      data: { event: ev.name, event_id: ev.id, rival: name, rival_id: now.user_id } });
+  }
+  await addNotices(client, rows);
 }
 
 // シーズンの終了と報酬（rows: [{ user_id, rank, points, title }]）
@@ -215,4 +276,4 @@ async function noticeSeason(client, season, rows) {
     data: { season: season.name, rank: r.rank, points: r.points, title: r.title } })));
 }
 
-module.exports = { TEXT, KINDS, vapidKeys, addNotices, flushPush, runNotifySchedule, noticeScoreReview, noticeResults, noticeSeason };
+module.exports = { TEXT, KINDS, vapidKeys, addNotices, flushPush, runNotifySchedule, noticeScoreReview, noticeResults, noticeSeason, rivalBefore, noticeRivalOvertake };
