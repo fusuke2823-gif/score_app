@@ -3,7 +3,7 @@
 //   tourSpot(steps, { onEnd })：画面を暗くして、押してほしい所だけ明るく抜き、近くに説明を出す
 //     step = { el: セレクタ, title, text（i18n のキー）, done: () => 済んだか（あれば操作で次へ、なければ「次へ」ボタン）,
 //              fit: 'children'（中の要素だけを囲む。横に広い入れ物の中身だけ明るくしたいとき） }
-//     最後まで進むか「スキップ」で onEnd(true)。暗い所は押せない
+//     最後まで進むか「スキップ」で onEnd(true)。暗い所は押せない。「次へ」で進む段階は、明るい所も押せない（見るだけ）
 const TOUR_CSS = `
 .tour-spot { position:fixed; z-index:9000; border-radius:12px; pointer-events:none; box-shadow:0 0 0 9999px rgba(4,3,12,0.74); transition:left .3s, top .3s, width .3s, height .3s; }
 .tour-spot::after { content:""; position:absolute; inset:-4px; border-radius:inherit; border:2px solid #ff4d65; box-shadow:0 0 18px rgba(255,77,101,0.7); animation:tourPulse 1.6s ease-in-out infinite; }
@@ -93,6 +93,8 @@ function tourSpotNext() {
   if (i >= tr.steps.length) return tourSpotEnd(true);
   tr.i = i;
   const s = tr.steps[i];
+  // 操作で進む段階だけ明るい所を押せる。「次へ」で進む段階は押しても画面が変わらないようにふさぐ
+  tr.spot.style.pointerEvents = s.done ? 'none' : 'auto';
   document.querySelector(s.el).scrollIntoView({ block: 'center', behavior: 'smooth' });
   const last = i === tr.steps.length - 1;
   tr.tip.innerHTML = `

@@ -1,6 +1,6 @@
 // TOP画面の案内（登録したばかりの人に1回だけ）。部品は tour-core.js
 //   ようこそのカード → イベントのカード → お知らせ・戦績グラフ・レート → メニュー → 最後のカード
-//   最後のカード：まだ投稿していなければ受付中の回への投稿へ案内、投稿してあれば（投稿画面から登録した人など）次にやることを伝える
+//   最後のカード：まだ投稿していなければ受付中の回（すべて）への投稿へ案内、投稿してあれば（投稿画面から登録した人など）次にやることを伝える
 // 対象：ログインしていて、登録から14日以内で、まだ見ていない人（users.top_tour_done）
 // 案内のあいだは、ほかのお知らせ（結果・レート・デイリーバトルなど）を待たせる：startTopTour() の終わりを window._tourGate で待つ
 const TOP_TOUR_DAYS = 14;
@@ -46,13 +46,13 @@ function topTourWelcome(me, resolve) {
 // 最後のカード
 function topTourLast(me, resolve) {
   const now = Date.now();
+  // 受付中の回をすべて（締め切りが早い順。同じなら EX より通常の回を先に）
   const open = (typeof allEvents !== 'undefined' ? allEvents : []).filter(e => e.event_type !== 'media_only'
     && (!e.submission_start || new Date(e.submission_start) <= now) && (!e.submission_end || new Date(e.submission_end) > now))
-    // 締め切りが早い回。同じなら EX より通常の回
-    .sort((a, b) => new Date(a.submission_end) - new Date(b.submission_end) || (a.event_type === 'score_attack_ex') - (b.event_type === 'score_attack_ex'))[0];
+    .sort((a, b) => new Date(a.submission_end) - new Date(b.submission_end) || (a.event_type === 'score_attack_ex') - (b.event_type === 'score_attack_ex'));
   const close = () => { tourCloseCard(); resolve(); };
-  if (!me.has_posted && open) {
-    const name = typeof eventLabel === 'function' ? eventLabel(open.name) : open.name;
+  if (!me.has_posted && open.length) {
+    const name = open.map(e => typeof eventLabel === 'function' ? eventLabel(e.name) : e.name).join('」「');
     const bg = tourCard(`
       <div class="k">LET'S POST</div><h3>${t('ttour.post_title')}</h3>
       <p>${escHtml(t('ttour.post_text', name))}</p>
