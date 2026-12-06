@@ -1,5 +1,5 @@
-// ライバル：画面の上の見出し（今回 / シーズン成績）と、ライバルを探して追加するシート
-//   ranking.html?rival=1（今回）・rate-ranking.html?rival=1（シーズン成績）・rival-vs.html・user.html で使う
+// ライバル：画面の上の見出し（イベント / シーズン）と、ライバルを探して追加するシート
+//   ranking.html?rival=1（イベント）・rate-ranking.html?rival=1（シーズン）・rival-vs.html・user.html で使う
 const RIVAL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="8" r="3"/><circle cx="16.5" cy="8" r="3"/><path d="M2.5 19c0-3 2.2-5 5-5 1.3 0 2.4.4 3.2 1.1M21.5 19c0-3-2.2-5-5-5-1.3 0-2.4.4-3.2 1.1"/><path d="M12 13.2l-1.3 2.6h2.6L12 18.4" stroke-width="1.4"/></svg>';
 const RV_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const RV_LIST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>';
@@ -18,7 +18,7 @@ function rivalNeedLogin() {
   return true;
 }
 
-// 見出し：← トップ、「ライバル」、今回 / シーズン成績、人数と追加ボタン
+// 見出し：← トップ、「ライバル」、イベント / シーズン、人数と追加ボタン
 function rivalTopHtml(tab) {
   const r = _rivals || { max: 5, list: [] };
   const left = r.max - r.list.length;
@@ -27,8 +27,8 @@ function rivalTopHtml(tab) {
     <h2 class="page-title rv-title">ライバル</h2>
     <div class="rv-bar">
       <div class="rv-seg">
-        <a href="/ranking.html?rival=1" class="${tab === 'now' ? 'active' : ''}">今回</a>
-        <a href="/rate-ranking.html?rival=1" class="${tab === 'season' ? 'active' : ''}">シーズン成績</a>
+        <a href="/ranking.html?rival=1" class="${tab === 'now' ? 'active' : ''}">イベント</a>
+        <a href="/rate-ranking.html?rival=1" class="${tab === 'season' ? 'active' : ''}">シーズン</a>
       </div>
       <button type="button" class="rv-add-btn rv-list-btn" onclick="openRivalList()">${RV_LIST}一覧<small>${r.list.length}/${r.max}</small></button>
       ${left > 0 ? `<button type="button" class="rv-add-btn" onclick="openRivalAdd()">${RV_PLUS}追加</button>` : ''}

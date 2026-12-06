@@ -1093,12 +1093,12 @@ tr[data-is-self="1"]:not(.rank-1):not(.rank-2):not(.rank-3) .rank-num { color: #
 .nt-card p.nt-inapp-alt { font-size: 0.74rem; color: var(--text-muted); }
 
 /* ===== ライバル（public/js/rival.js） ===== */
-/* 今回とシーズン成績で同じ見た目に（ランキング画面の戻るに合わせる） */
+/* イベントとシーズンで同じ見た目に（ランキング画面の戻るに合わせる） */
 #rv-top .back-link { display: inline-block; margin-bottom: 14px; font-size: 0.85rem; color: rgba(232,232,240,0.75); }
 #rv-top .back-link:hover { color: var(--text-primary); }
 .rv-title { margin-bottom: 10px; }
 .rv-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-/* 今回 / シーズン成績：レートランキングの切り替えと同じ見た目 */
+/* イベント / シーズン：レートランキングの切り替えと同じ見た目 */
 .rv-seg { display: flex; padding: 3px; border-radius: 99px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
 .rv-seg a { display: flex; align-items: center; height: 26px; padding: 0 13px; border-radius: 99px; font-size: 0.78rem; font-weight: bold; color: #c8c6dc; text-decoration: none; white-space: nowrap; }
 .rv-seg a:hover { color: #fff; text-decoration: none; }
@@ -1129,7 +1129,7 @@ tr[data-is-self="1"]:not(.rank-1):not(.rank-2):not(.rank-3) .rank-num { color: #
 .rv-add-item b { flex: 1; min-width: 0; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-add-on { font-size: 0.74rem; color: var(--text-muted); }
 .rv-add-none { font-size: 0.82rem; color: var(--text-muted); text-align: center; padding: 20px 0; }
-/* 今回：スコアの下に自分との差（相手が上なら赤、下なら緑）。まだ出していないライバル */
+/* イベント：スコアの下に自分との差（相手が上なら赤、下なら緑）。まだ出していないライバル */
 .rv-diff { display: block; font-size: 0.68rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rv-diff.up { color: #ff8a9a; } .rv-diff.down { color: #6ee7a0; } .rv-diff.even { color: var(--text-muted); }
 #ranking-content tr.rv-unposted td { opacity: 0.55; }

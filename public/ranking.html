@@ -309,7 +309,7 @@ const YT_MARK = '<svg class="yt-mark" viewBox="0 0 16 11" aria-label="YouTube"><
 renderNav();
 applyI18n();
 
-// ?rival=1：ライバルの画面の「今回」（自分とライバルだけを並べ直した表。回を指定しなければ受付中の回）
+// ?rival=1：ライバルの画面の「イベント」（自分とライバルだけを並べ直した表。回を指定しなければ受付中の回）
 const RIVAL = getParam('rival') === '1';
 let eventId = getParam('id');
 if (!eventId && !RIVAL) location.href = '/index.html';
