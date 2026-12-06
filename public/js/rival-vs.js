@@ -96,8 +96,8 @@ function chartHtml(d) {
     return `<path d="${dpath}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 4px ${color}cc)"/><g fill="${color}">${dots}</g>`;
   };
   const fs = pts.length > 6 ? 8.5 : 9.5;
-  return `<div class="chart-card">
-    <div class="chart-legend"><span><i style="background:#5ee2ff"></i>あなた</span><span><i style="background:#ff4d65"></i>${escHtml(d.rival.username)}</span></div>
+  return `<div class="rvs-chart">
+    <div class="rvs-legend"><span><i style="background:#5ee2ff"></i>あなた</span><span><i style="background:#ff4d65"></i>${escHtml(d.rival.username)}</span></div>
     <svg viewBox="0 0 ${W} 150" width="100%" style="display:block" aria-hidden="true">
       <g stroke="rgba(255,255,255,0.07)">${[TOP, 57, 94, BOT].map(v => `<line x1="${L}" y1="${v}" x2="${R}" y2="${v}"/>`).join('')}</g>
       <g fill="rgba(255,255,255,0.55)" font-size="${fs}" text-anchor="middle">${pts.map((p, i) => (showLabel(i) ? `<text x="${x(i).toFixed(1)}" y="145">${escHtml(shortName(p))}</text>` : '')).join('')}</g>
