@@ -143,6 +143,13 @@
     </div>
 
     <div class="card" style="margin-bottom:16px">
+      <div class="section-title">通知のテスト</div>
+      <p class="st-desc">自分（このアカウント）にだけテストの通知を送ります。TOPのベルの一覧に入り、通知を受け取る設定にした端末にはプッシュでも届きます。</p>
+      <button class="btn btn-primary btn-sm" id="notify-test-btn" onclick="sendNotifyTest()">自分にテスト通知を送る</button>
+      <span id="notify-test-msg" class="st-desc" style="margin-left:8px"></span>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
       <div class="section-title">運営のXアカウント</div>
       <p class="st-desc">ログイン画面の「パスワードを忘れた方は」の案内と、TOPの「制作:つんつく」のリンク先になります。空欄にすると、案内もリンクも出しません。</p>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -984,6 +991,17 @@ async function deleteAnnouncement(id) {
 loadSettings();
 loadCloudinaryUsage();
 loadCloudinaryLimit();
+
+// 通知のテスト：自分にだけ送る（routes/admin.js の /notify-test）
+async function sendNotifyTest() {
+  const btn = document.getElementById('notify-test-btn'), msg = document.getElementById('notify-test-msg');
+  btn.disabled = true; msg.textContent = '';
+  try {
+    const r = await apiFetch('/admin/notify-test', { method: 'POST' });
+    msg.textContent = r.devices ? `送りました（プッシュの宛先 ${r.devices} 台）` : '送りました（プッシュの宛先の端末はまだありません。ベルの一覧だけに入ります）';
+  } catch (e) { msg.textContent = e.message; }
+  setTimeout(() => { btn.disabled = false; }, 3000);
+}
 </script>
 </body>
 </html>

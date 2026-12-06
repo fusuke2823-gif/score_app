@@ -59,6 +59,7 @@ const names = (d, lang) => (d.events || []).map(e => `「${lang === 'zh' ? zhNam
 const num = n => Number(n || 0).toLocaleString('ja-JP');
 const TEXT = {
   ja: {
+    test: () => ({ title: 'テスト通知', body: '通知は正しく届いています' }),
     event_open: d => ({ title: '受付が始まりました', body: `${names(d)}のスコア受付が始まりました。締め切り：${fmtDate(d.end)}` }),
     deadline: d => ({ title: '締め切りまであと1日', body: `${names(d)}はまだ投稿していません。締め切り：${fmtDate(d.end)}` }),
     score_ok: d => ({ title: 'スコアが承認されました', body: `「${d.event}」${d.attribute}属性 ${num(d.score)}。ランキングに載りました` }),
@@ -67,6 +68,7 @@ const TEXT = {
     season: d => ({ title: `${d.season}が終わりました`, body: `最終ランク ${d.rank === 'Legend' ? 'LEGEND' : d.rank}。報酬 ${num(d.points)}pt${d.title ? `と称号「${d.title}」` : ''}を受け取りました` }),
   },
   zh: {
+    test: () => ({ title: '測試通知', body: '通知已正確送達' }),
     event_open: d => ({ title: '開始受理', body: `${names(d, 'zh')} 開始受理分數。截止：${fmtDate(d.end)}` }),
     deadline: d => ({ title: '距離截止還有1天', body: `${names(d, 'zh')} 尚未投稿。截止：${fmtDate(d.end)}` }),
     score_ok: d => ({ title: '分數已通過審核', body: `「${zhName(d.event)}」${d.attribute}屬性 ${num(d.score)}。已登上排行榜` }),

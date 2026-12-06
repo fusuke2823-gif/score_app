@@ -5,7 +5,7 @@ const cloudinary = require('cloudinary').v2;
 const pool = require('../db/index');
 const { authenticateToken, requireAdmin } = require('../middleware/auth');
 const { approveScoreRow } = require('./rankUtils');
-const { noticeScoreReview, noticeResults } = require('../utils/notify');
+const { noticeScoreReview, noticeResults, addNotices } = require('../utils/notify');
 const { fetchUsage } = require('../utils/cloudinary');
 const { GIMMICKS, gimmickSummary } = require('../utils/specialGachaGimmicks');
 const { DIST_BONUS_KEYS, getDistBonusSettings, computeExternalDistribution } = require('../utils/distribution');
@@ -171,6 +171,18 @@ router.post('/scores/:id/approve', async (req, res) => {
     res.status(500).json({ error: 'サーバーエラー' });
   } finally {
     client.release();
+  }
+});
+
+// 通知のテスト：管理者本人にだけ送る（ベルの一覧と、登録した端末へのプッシュ）
+router.post('/notify-test', async (req, res) => {
+  try {
+    await addNotices(pool, [{ user_id: req.user.id, kind: 'test', url: '/', data: {} }]);
+    const n = (await pool.query('SELECT COUNT(*)::int AS n FROM push_subscriptions WHERE user_id = $1', [req.user.id])).rows[0].n;
+    res.json({ ok: true, devices: n });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'サーバーエラー' });
   }
 });
 
