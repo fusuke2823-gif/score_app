@@ -101,7 +101,7 @@ router.post('/seen', async (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-// シーズン成績：ライバルごとの勝ち負けと、シーズンの最後の5回
+// シーズン成績：ライバルごとの勝ち負けと、シーズンの終わった回すべての結果（古い順。1シーズン6〜7回）
 router.get('/season', async (req, res) => {
   try {
     const season = await seasonOf(req);
@@ -112,7 +112,7 @@ router.get('/season', async (req, res) => {
     const profiles = new Map((await pool.query(`${PROFILE_SQL} WHERE u.id = ANY($1)`, [ids])).rows.map(r => [r.id, profile(r)]));
     const list = ids.filter(id => profiles.has(id)).map(id => {
       const ms = R.matchList(events, stats, req.user.id, id);
-      return { ...profiles.get(id), ...R.tally(ms), last: ms.slice(-5).map(m => m.res || '-') };
+      return { ...profiles.get(id), ...R.tally(ms), last: ms.map(m => m.res || '-') };
     });
     res.json({ season: { key: season.key, name: season.name }, list });
   } catch (err) { fail(res, err); }
