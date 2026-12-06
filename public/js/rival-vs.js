@@ -24,7 +24,7 @@ function shortName(e) {
 
 // ===== 見出し：左に自分、右に相手、真ん中にシーズンの勝ち負け =====
 function headHtml(d) {
-  const p = (u, row) => `<div class="vs-p"><a href="/user.html?id=${u.id}"><span class="rank-avatar">${rivalAvatar(u)}</span><b>${escHtml(u.username)}</b></a><span>${rivalRankHtml(row, false)}</span></div>`;
+  const p = (u, row) => `<div class="vs-p"><a href="/user.html?id=${u.id}"><span class="rank-avatar">${rivalAvatar(u)}</span><b>${escHtml(u.username)}</b></a><span>${rivalRankHtml(row)}</span></div>`;
   const s = d.summary;
   return `<div class="vs-head">
     <span class="vs-bg">VS</span>

@@ -185,10 +185,10 @@ function rivalAvatar(u) {
 }
 
 // ランクの札とレート（レートランキングの1行から）。X 以上は通しのレート、C〜S はランクの中の 0〜1000
-//   label = false なら札と数字だけ（ランクの名前を出さない）
-function rivalRankHtml(r, label = true) {
+//   ランクの名前は出さない（札と数字でわかる）
+function rivalRankHtml(r) {
   if (!r) return '<span class="rv-norate">シーズン未参加</span>';
   const rate = ['X', 'Ex', 'Legend'].includes(r.comp_rank) ? r.x_rate : r.s_rate;
   const img = r.comp_rank === 'Legend' ? `/img/legend${r.legend_rank}.webp` : `/img/rank_${r.comp_rank.toLowerCase()}.webp`;
-  return `<img src="${img}" alt="${escHtml(r.comp_rank)}">${label ? `${r.comp_rank === 'Legend' ? 'LEGEND' : escHtml(r.comp_rank)}・` : ''}${rate != null ? Math.floor(rate) : '-'}`;
+  return `<img src="${img}" alt="${escHtml(r.comp_rank)}">${rate != null ? Math.floor(rate) : '-'}`;
 }
