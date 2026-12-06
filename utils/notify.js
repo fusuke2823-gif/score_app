@@ -23,7 +23,8 @@ async function vapidKeys() {
       _keys = JSON.parse((await pool.query("SELECT value FROM settings WHERE key = 'vapid_keys'")).rows[0].value);
     }
   }
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:noreply@hbr-rankboard.invalid', _keys.publicKey, _keys.privateKey);
+  // 送り主の名乗り。Apple（iPhone）は実在しない宛先（.invalid や localhost）だと受け取りを断るので、サイトの URL にする
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://hebuban-rankboard.com', _keys.publicKey, _keys.privateKey);
   return _keys;
 }
 
@@ -120,11 +121,15 @@ async function flushPush() {
 async function sendOne(s, payload) {
   try {
     await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 24 * 3600 });
-    await pool.query('UPDATE push_subscriptions SET last_ok_at = NOW() WHERE id = $1', [s.id]);
+    await pool.query('UPDATE push_subscriptions SET last_ok_at = NOW(), last_error = NULL WHERE id = $1', [s.id]);
   } catch (err) {
-    // 期限切れ・解除された宛先は消す
+    // 期限切れ・解除された宛先は消す。それ以外の失敗は理由を残す（届かないときに調べる用）
     if (err.statusCode === 404 || err.statusCode === 410) await pool.query('DELETE FROM push_subscriptions WHERE id = $1', [s.id]);
-    else console.error('プッシュ通知の送信に失敗:', err.statusCode || '', err.message);
+    else {
+      const why = `${err.statusCode || ''} ${String(err.body || err.message || '').slice(0, 300)}`.trim();
+      console.error('プッシュ通知の送信に失敗:', why);
+      await pool.query('UPDATE push_subscriptions SET last_error = $2, last_error_at = NOW() WHERE id = $1', [s.id, why]).catch(() => {});
+    }
   }
 }
 

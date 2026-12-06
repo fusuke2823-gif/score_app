@@ -903,6 +903,9 @@ const initDB = async () => {
         sent_at TIMESTAMPTZ DEFAULT NOW()
       );
       ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_prefs JSONB NOT NULL DEFAULT '{}';
+      -- 届かなかったときの理由（送り先のサーバーの返事）
+      ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS last_error TEXT;
+      ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS last_error_at TIMESTAMPTZ;
     `);
 
     // フレームの種類（utils/frames.js）を frames テーブルにそろえる
