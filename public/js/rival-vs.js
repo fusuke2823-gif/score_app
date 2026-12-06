@@ -38,14 +38,17 @@ function headHtml(d) {
 }
 
 // ===== シーズンの選択（レートランキングと同じ） =====
+// いちばん上に「通算」（全シーズン）
 function pickHtml() {
-  if (rvSeasons.length < 2) return '';
-  const cur = rvSeasons.find(s => s.key === rvSeasonKey);
+  if (!rvSeasons.length) return '';
+  const whole = rvSeasonKey === 'all';
+  const cur = whole ? { name: '通算' } : rvSeasons.find(s => s.key === rvSeasonKey);
   const byYear = new Map();
   for (const s of rvSeasons) { const y = new Date(s.start).getFullYear(); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(s); }
   return `<div class="rr-pick" id="season-pick">
     <button type="button" class="rr-pick-btn" onclick="event.stopPropagation();this.parentNode.classList.toggle('open')">${cur?.current ? '<i class="dot"></i>' : ''}<span>${escHtml(seasonLabel(cur?.name || ''))}</span>${CHEV_DOWN}</button>
-    <div class="rr-pick-menu">${[...byYear].map(([y, list]) => `
+    <div class="rr-pick-menu">
+      <button type="button" class="rr-pick-item ${whole ? 'active' : ''}" onclick="rvPickSeason('all')">通算<small>全シーズン</small></button>${[...byYear].map(([y, list]) => `
       <div class="rr-pick-year">${y}</div>
       ${list.map(s => `<button type="button" class="rr-pick-item ${s.key === rvSeasonKey ? 'active' : ''}" onclick="rvPickSeason('${s.key}')">${s.current ? '<i class="dot"></i>' : ''}${escHtml(seasonLabel(s.name))}<small>${s.current ? t('rate.live') : `${md(s.start)}〜`}</small></button>`).join('')}`).join('')}
     </div>
@@ -71,14 +74,17 @@ function sumHtml(d) {
     ${row(`${me.joined}回`, '参加回数', `${rv.joined}回`, cmp(me.joined, rv.joined))}
     ${row(avgRank(me.avg_rank), '平均順位', avgRank(rv.avg_rank), cmp(me.avg_rank, rv.avg_rank, true))}
     ${row(me.best_rank ? `${me.best_rank}位` : '-', '最高順位', rv.best_rank ? `${rv.best_rank}位` : '-', cmp(me.best_rank, rv.best_rank, true))}
-    <div class="sum-row"><b>${me.best_attr ? attrBadge(me.best_attr, true) : '-'}</b><span>得意な属性</span><b>${rv.best_attr ? attrBadge(rv.best_attr, true) : '-'}</b></div>
+    <div class="sum-row"><b>${me.main_attr ? attrBadge(me.main_attr, true) : '-'}</b><span>よく使う属性</span><b>${rv.main_attr ? attrBadge(rv.main_attr, true) : '-'}</b></div>
   </div>`;
 }
 
 // ===== スコアの推移：2人の換算後のスコアの高さ（数値は出さない）。出ていない回は線を切る =====
 function chartHtml(d) {
   const pts = d.chart;
-  if (!pts.length) return '<div class="rv-none">このシーズンはまだ終わった回がありません</div>';
+  if (!pts.length) return `<div class="rv-none">${rvSeasonKey === 'all' ? 'まだ終わった回がありません' : 'このシーズンはまだ終わった回がありません'}</div>`;
+  // 回が多いときは名前を間引く（重ならないように。最後の回は必ず出す）
+  const every = Math.ceil(pts.length / 7);
+  const showLabel = i => i % every === 0 || i === pts.length - 1 && (pts.length - 1) % every >= every / 2;
   const W = 340, L = 14, R = 330, TOP = 20, BOT = 128;
   const step = pts.length > 1 ? (R - L - 50) / (pts.length - 1) : 0;
   const x = i => (pts.length > 1 ? L + 25 + i * step : (L + R) / 2);
@@ -94,7 +100,7 @@ function chartHtml(d) {
     <div class="chart-legend"><span><i style="background:#ff4d65"></i>あなた</span><span><i style="background:#5ee2ff"></i>${escHtml(d.rival.username)}</span></div>
     <svg viewBox="0 0 ${W} 150" width="100%" style="display:block" aria-hidden="true">
       <g stroke="rgba(255,255,255,0.07)">${[TOP, 57, 94, BOT].map(v => `<line x1="${L}" y1="${v}" x2="${R}" y2="${v}"/>`).join('')}</g>
-      <g fill="rgba(255,255,255,0.55)" font-size="${fs}" text-anchor="middle">${pts.map((p, i) => `<text x="${x(i).toFixed(1)}" y="145">${escHtml(shortName(p))}</text>`).join('')}</g>
+      <g fill="rgba(255,255,255,0.55)" font-size="${fs}" text-anchor="middle">${pts.map((p, i) => (showLabel(i) ? `<text x="${x(i).toFixed(1)}" y="145">${escHtml(shortName(p))}</text>` : '')).join('')}</g>
       ${line('rv', '#5ee2ff')}${line('me', '#ff4d65')}
     </svg>
     <p style="margin:4px 4px 2px;font-size:0.68rem;color:var(--text-muted)">スコアアタック・遭遇戦・EXを同じ基準で比べられるように換算した高さです（数値は出しません）</p>
@@ -144,13 +150,13 @@ function render() {
     <div class="res-head"><span class="res-title">各回の対戦</span><span class="res-count">新しい順</span></div>
     ${d.matches.length ? `<div class="res-list" id="rv-matches">${d.matches.map((m, i) => matchHtml(m, name, i >= RV_FIRST)).join('')}</div>
       ${rest > 0 ? `<button class="btn btn-secondary more" type="button" onclick="rvMore(this)">もっと見る（残り${rest}回）</button>` : ''}`
-      : '<div class="rv-none">このシーズンはまだ2人とも出た回がありません</div>'}
-    <div class="res-head"><span class="res-title">通算</span><span class="res-count">全シーズン</span></div>
+      : `<div class="rv-none">${rvSeasonKey === 'all' ? 'まだ2人とも出た回がありません' : 'このシーズンはまだ2人とも出た回がありません'}</div>`}
+    ${rvSeasonKey === 'all' ? '' : `<div class="res-head"><span class="res-title">通算</span><span class="res-count">全シーズン</span></div>
     <div class="all">
       <div><b><span class="c-me">${d.total.w}</span> - <span class="c-rv">${d.total.l}</span></b><span>通算の勝ち負け</span></div>
       <div><b>${d.total.n}</b><span>対戦した回</span></div>
       <div><b class="c-me">${d.total.streak}</b><span>最長の連勝</span></div>
-    </div>`;
+    </div>`}`;
 }
 
 (async () => {
@@ -160,9 +166,9 @@ function render() {
   try {
     rvSeasons = await apiFetch('/users/seasons').catch(() => []);
     const want = getParam('season');
-    const cur = rvSeasons.find(s => s.key === want) || rvSeasons.find(s => s.current) || rvSeasons[0];
-    rvSeasonKey = cur?.key || null;
-    document.getElementById('rv-back').href = `/rate-ranking.html?rival=1${rvSeasonKey ? `&season=${encodeURIComponent(rvSeasonKey)}` : ''}`;
+    const cur = want === 'all' ? null : rvSeasons.find(s => s.key === want) || rvSeasons.find(s => s.current) || rvSeasons[0];
+    rvSeasonKey = want === 'all' ? 'all' : cur?.key || null;
+    document.getElementById('rv-back').href = `/rate-ranking.html?rival=1${cur ? `&season=${encodeURIComponent(cur.key)}` : ''}`;
     const q = rvSeasonKey ? `?season=${encodeURIComponent(rvSeasonKey)}` : '';
     const [d, rates] = await Promise.all([
       apiFetch(`/rivals/${RV_ID}/vs${q}`),

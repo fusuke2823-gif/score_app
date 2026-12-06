@@ -93,8 +93,8 @@ function tally(list) {
 
 const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 
-// 得意な属性：その期間に出た属性のうち、属性の中の順位の平均がいちばん良いもの（同じなら回数の多いほう）
-function bestAttr(events, astats, userId, isMe) {
+// よく使う属性：その期間に出した回の数がいちばん多い属性（同じなら、属性の中の順位の平均が良いほう）
+function mainAttr(events, astats, userId, isMe) {
   const by = new Map();
   for (const e of events) {
     for (const [a, s] of astats.get(e.id)?.get(userId) || []) {
@@ -105,10 +105,10 @@ function bestAttr(events, astats, userId, isMe) {
   }
   let best = null;
   for (const [a, ranks] of by) {
-    const v = avg(ranks);
-    if (!best || v < best.v || (v === best.v && ranks.length > best.c)) best = { a, v, c: ranks.length };
+    const c = ranks.length, v = avg(ranks);
+    if (!best || c > best.c || (c === best.c && v < best.v)) best = { a, v, c };
   }
   return best ? best.a : null;
 }
 
-module.exports = { TYPES, RIVAL_MAX, endedEvents, overallStats, attrStats, pick, result, matchList, tally, avg, bestAttr, ptForEventType };
+module.exports = { TYPES, RIVAL_MAX, endedEvents, overallStats, attrStats, pick, result, matchList, tally, avg, mainAttr, ptForEventType };

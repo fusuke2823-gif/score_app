@@ -137,15 +137,17 @@ router.get('/:id/vs', async (req, res) => {
     const total = R.tally(R.matchList(all, allStats, req.user.id, rid));
 
     // このシーズン
-    const range = season ? { start: new Date(season.start), end: new Date(season.end) } : null;
-    const events = range ? all.filter(e => { const t = new Date(e.submission_start || e.submission_end); return t >= range.start && t < range.end; }) : [];
+    // ?season=all は通算（全シーズンの回）
+    const whole = req.query.season === 'all';
+    const range = !whole && season ? { start: new Date(season.start), end: new Date(season.end) } : null;
+    const events = whole ? all : range ? all.filter(e => { const t = new Date(e.submission_start || e.submission_end); return t >= range.start && t < range.end; }) : [];
     const astats = await R.attrStats(pool, events.map(e => e.id), users);
     const ms = R.matchList(events, allStats, req.user.id, rid);
     const side = isMe => {
       const own = ms.map(m => (isMe ? m.me : m.rv)).filter(Boolean);
       const ranks = own.map(s => s.rank);
       return { joined: own.length, avg_rank: R.avg(ranks), best_rank: ranks.length ? Math.min(...ranks) : null,
-        best_attr: R.bestAttr(events, astats, isMe ? req.user.id : rid, isMe) };
+        main_attr: R.mainAttr(events, astats, isMe ? req.user.id : rid, isMe) };
     };
 
     // スコアの推移：どちらかが出た回。2人を同じものさし（換算）で、2人の中の最低〜最高を 0〜1 にした高さだけ
@@ -170,7 +172,7 @@ router.get('/:id/vs', async (req, res) => {
 
     res.json({
       me: profile(me), rival: profile(rv), is_rival: isRival,
-      season: season && { key: season.key, name: season.name },
+      season: whole ? { key: 'all', name: '通算' } : season && { key: season.key, name: season.name },
       summary: { ...R.tally(ms), me: side(true), rv: side(false) },
       chart, matches, total,
     });
