@@ -190,6 +190,12 @@ function renderSeg(id, items, current, onPick) {
 function renderHead() {
   const se = viewing();
   const el = document.getElementById('season-head');
+  // ライバルの「通算」（全シーズン）
+  if (RIVAL && seasonKey === 'all') {
+    el.innerHTML = `<div class="rr-head done"><span class="rr-head-bg">TOTAL</span><div class="rr-eyebrow">ALL SEASONS</div>
+      <div class="rr-name">通算</div><div class="rr-meta"><span>全シーズンの対戦の結果</span></div></div>`;
+    return;
+  }
   if (!se) { el.innerHTML = ''; return; }
   const left = Math.max(0, Math.ceil((new Date(se.last_day).getTime() + 86400000 - Date.now()) / 86400000));
   const status = se.tallying
@@ -210,14 +216,15 @@ function renderHead() {
 const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 function renderSeasonTabs() {
   const el = document.getElementById('season-pick');
-  el.hidden = seasons.length < 2;
+  el.hidden = seasons.length < (RIVAL ? 1 : 2); // ライバルは「通算」もあるので1つでも出す
   if (el.hidden) return;
-  const cur = viewing();
+  const whole = RIVAL && seasonKey === 'all';
+  const cur = whole ? { name: '通算' } : viewing();
   const byYear = new Map();
   for (const s of seasons) { const y = new Date(s.start).getFullYear(); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(s); }
   el.innerHTML = `
     <button type="button" class="rr-pick-btn" onclick="togglePick(event)">${cur?.current ? '<i class="dot"></i>' : ''}<span>${escHtml(cur?.name || '')}</span>${CHEV}</button>
-    <div class="rr-pick-menu">${[...byYear].map(([y, list]) => `
+    <div class="rr-pick-menu">${RIVAL ? `<button type="button" class="rr-pick-item ${whole ? 'active' : ''}" onclick="pickSeason('all')">通算<small>全シーズン</small></button>` : ''}${[...byYear].map(([y, list]) => `
       <div class="rr-pick-year">${y}</div>
       ${list.map(s => `<button type="button" class="rr-pick-item ${s.key === seasonKey ? 'active' : ''}" onclick="pickSeason('${s.key}')">${s.current ? '<i class="dot"></i>' : ''}${escHtml(seasonLabel(s.name))}<small>${s.current ? t('rate.live') : `${md(s.start)}〜`}</small></button>`).join('')}`).join('')}
     </div>`;
@@ -325,7 +332,7 @@ function renderTable(list) {
         <tr>
           <th>${t('ranking.th_rank')}</th>
           <th class="col-avatar"></th>
-          <th>${t('rate.th_player')}</th>
+          <th>${RIVAL ? 'ライバル' : t('rate.th_player')}</th>
           <th style="text-align:center">${t('rate.th_rank')}</th>
           <th style="text-align:right">${t('rate.th_rate')}</th>
         </tr>
@@ -431,9 +438,13 @@ async function load() {
     return;
   }
   if (RIVAL) {
+    // 通算：レート順位の表は出さない（ランクとレートは今のものを対戦結果の一覧に）
+    const whole = seasonKey === 'all';
+    document.getElementById('rate-ranking-content').closest('.card').style.display = whole ? 'none' : '';
+    document.getElementById('rv-h-rate').style.display = whole ? 'none' : '';
     try {
       rows = await apiFetch(`/users/rate-ranking?rivals=1${se && !se.current ? `&season=${encodeURIComponent(se.key)}` : ''}`);
-      renderList();
+      if (!whole) renderList();
     } catch (err) {
       el.innerHTML = `<div class="alert alert-error">${escHtml(err.message)}</div>`;
     }
@@ -462,7 +473,8 @@ function rivalSetup() {
 // ライバルごとの対戦結果（押すと1人との対戦の画面へ）
 async function loadRivalResults() {
   const el = document.getElementById('rv-results');
-  const se = viewing();
+  const key = seasonKey === 'all' ? 'all' : viewing()?.key;
+  const se = key ? { key } : null;
   try {
     const r = await apiFetch(`/rivals/season${se ? `?season=${encodeURIComponent(se.key)}` : ''}`);
     if (!r.list.length) { el.innerHTML = ''; return; }
@@ -492,7 +504,7 @@ function onRivalsChanged() {
 function rivalShowEmpty() {
   const none = !_rivals || !_rivals.list.length;
   document.getElementById('rate-ranking-content').closest('.card').hidden = none;
-  document.getElementById('rv-h-rate').hidden = none;
+  document.getElementById('rv-h-rate').style.display = none ? 'none' : ''; // .rv-h は display:flex なので hidden では消えない
   document.getElementById('season-head').hidden = none;
   document.getElementById('rr-bar').style.display = none ? 'none' : '';
   let em = document.getElementById('rv-empty');
@@ -521,7 +533,7 @@ async function init() {
   if (now && cur && cur.key === now.key) now.events = cur.events;
   // ?season= で開いたら、そのシーズン（シーズン開幕のお知らせの「前のシーズンの結果へ」から）
   const want = new URLSearchParams(location.search).get('season');
-  seasonKey = (seasons.find(s => s.key === want) || now || seasons[0])?.key || null;
+  seasonKey = RIVAL && want === 'all' ? 'all' : (seasons.find(s => s.key === want) || now || seasons[0])?.key || null;
   renderHead();
   renderSeasonTabs();
   load();

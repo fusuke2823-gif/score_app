@@ -97,11 +97,11 @@ function chartHtml(d) {
   };
   const fs = pts.length > 6 ? 8.5 : 9.5;
   return `<div class="chart-card">
-    <div class="chart-legend"><span><i style="background:#ff4d65"></i>あなた</span><span><i style="background:#5ee2ff"></i>${escHtml(d.rival.username)}</span></div>
+    <div class="chart-legend"><span><i style="background:#5ee2ff"></i>あなた</span><span><i style="background:#ff4d65"></i>${escHtml(d.rival.username)}</span></div>
     <svg viewBox="0 0 ${W} 150" width="100%" style="display:block" aria-hidden="true">
       <g stroke="rgba(255,255,255,0.07)">${[TOP, 57, 94, BOT].map(v => `<line x1="${L}" y1="${v}" x2="${R}" y2="${v}"/>`).join('')}</g>
       <g fill="rgba(255,255,255,0.55)" font-size="${fs}" text-anchor="middle">${pts.map((p, i) => (showLabel(i) ? `<text x="${x(i).toFixed(1)}" y="145">${escHtml(shortName(p))}</text>` : '')).join('')}</g>
-      ${line('rv', '#5ee2ff')}${line('me', '#ff4d65')}
+      ${line('rv', '#ff4d65')}${line('me', '#5ee2ff')}
     </svg>
     <p style="margin:4px 4px 2px;font-size:0.68rem;color:var(--text-muted)">スコアアタック・遭遇戦・EXを同じ基準で比べられるように換算した高さです（数値は出しません）</p>
   </div>`;
@@ -121,7 +121,7 @@ function matchHtml(m, name, hidden) {
       <div class="m-pair-h">${attrBadge(a.attribute, true)}<span class="wl ${a.res}">${WL[a.res]}</span></div>
       ${mRow('あなた', 'c-me', a.attribute, a.me, a.res === 'l')}${mRow(name, 'c-rv', a.attribute, a.rv, a.res === 'w')}${mDiff(a.me, a.rv)}
     </div>`).join('');
-  return `<article class="res-card ${m.res}"${hidden ? ' hidden' : ''} style="--rt:${m.res === 'w' ? '#ff4d65' : m.res === 'l' ? '#5ee2ff' : '#888'}">
+  return `<article class="res-card ${m.res}"${hidden ? ' hidden' : ''} style="--rt:${m.res === 'w' ? '#5ee2ff' : m.res === 'l' ? '#ff4d65' : '#888'}">
     <header class="res-card-head"><div class="res-card-info">${type ? `<span class="res-type" style="--et:${type.color}">${type.label}</span>` : ''}<a class="res-name" href="/ranking.html?rival=1&id=${m.event_id}">${escHtml(m.name)}</a></div><span class="wl ${m.res}">${WL[m.res]}</span></header>
     <div class="res-rows">
       <div class="m-sec">全体</div>
@@ -168,7 +168,7 @@ function render() {
     const want = getParam('season');
     const cur = want === 'all' ? null : rvSeasons.find(s => s.key === want) || rvSeasons.find(s => s.current) || rvSeasons[0];
     rvSeasonKey = want === 'all' ? 'all' : cur?.key || null;
-    document.getElementById('rv-back').href = `/rate-ranking.html?rival=1${cur ? `&season=${encodeURIComponent(cur.key)}` : ''}`;
+    document.getElementById('rv-back').href = `/rate-ranking.html?rival=1${rvSeasonKey ? `&season=${encodeURIComponent(rvSeasonKey)}` : ''}`;
     const q = rvSeasonKey ? `?season=${encodeURIComponent(rvSeasonKey)}` : '';
     const [d, rates] = await Promise.all([
       apiFetch(`/rivals/${RV_ID}/vs${q}`),
