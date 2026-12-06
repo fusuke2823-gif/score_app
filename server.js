@@ -110,6 +110,7 @@ app.use('/api/announcements', require('./routes/announcements'));
 app.use('/api/charts', require('./routes/charts'));
 app.use('/api/analytics', require('./routes/analytics'));
 app.use('/api/chat', require('./routes/chat'));
+app.use('/api/notifications', require('./routes/notifications'));
 
 // Google Client ID 公開
 app.get('/api/auth/google/client-id', (req, res) => {
@@ -199,6 +200,12 @@ require('./db/init')()
     };
     runSeasons();
     setInterval(runSeasons, 60 * 60 * 1000);
+    // 通知：時刻で決まる通知（受付開始・締め切り前日）を5分ごとに積み、まだ送っていないプッシュを1分ごとに送る
+    const notify = require('./utils/notify');
+    const runNotify = () => notify.runNotifySchedule().catch(err => console.error('通知の予定の処理に失敗:', err.message));
+    setTimeout(runNotify, 20 * 1000);
+    setInterval(runNotify, 5 * 60 * 1000);
+    setInterval(() => notify.flushPush().catch(err => console.error('プッシュ通知の送信に失敗:', err.message)), 60 * 1000);
     app.listen(PORT, () => {
       console.log(`サーバー起動: http://localhost:${PORT}`);
     });

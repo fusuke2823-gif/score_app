@@ -1,8 +1,10 @@
 {
   "name": "ヘブバン ランクボード",
   "short_name": "ヘブバンランクボード",
+  "id": "/",
   "start_url": "/",
-  "display": "browser",
+  "scope": "/",
+  "display": "standalone",
   "background_color": "#060612",
   "theme_color": "#14121f",
   "icons": [

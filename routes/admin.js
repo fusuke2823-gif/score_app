@@ -5,6 +5,7 @@ const cloudinary = require('cloudinary').v2;
 const pool = require('../db/index');
 const { authenticateToken, requireAdmin } = require('../middleware/auth');
 const { approveScoreRow } = require('./rankUtils');
+const { noticeScoreReview, noticeResults } = require('../utils/notify');
 const { fetchUsage } = require('../utils/cloudinary');
 const { GIMMICKS, gimmickSummary } = require('../utils/specialGachaGimmicks');
 const { DIST_BONUS_KEYS, getDistBonusSettings, computeExternalDistribution } = require('../utils/distribution');
@@ -157,6 +158,7 @@ router.post('/scores/:id/approve', async (req, res) => {
   try {
     await client.query('BEGIN');
     const { score, overwritten } = await approveScoreRow(client, req.params.id, { overrideScore, overrideAttribute, overrideEventId, clearYoutube });
+    await noticeScoreReview(client, score.id, true);
     await client.query('COMMIT');
     res.json({
       message: (clearYoutube ? 'スコアのみ承認しました' : '承認しました') + (overwritten ? '（変更先の既存スコアを上書きしました）' : ''),
@@ -175,8 +177,10 @@ router.post('/scores/:id/approve', async (req, res) => {
 // 却下
 router.post('/scores/:id/reject', async (req, res) => {
   const { note } = req.body;
+  const client = await pool.connect();
   try {
-    const result = await pool.query(
+    await client.query('BEGIN');
+    const result = await client.query(
       `UPDATE scores SET
          status = 'rejected',
          admin_note = $2,
@@ -189,10 +193,15 @@ router.post('/scores/:id/reject', async (req, res) => {
        RETURNING *`,
       [req.params.id, note || null]
     );
+    if (result.rows[0]) await noticeScoreReview(client, result.rows[0].id, false, note);
+    await client.query('COMMIT');
     res.json({ message: '却下しました', score: result.rows[0] });
   } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
     console.error(err);
     res.status(500).json({ error: 'サーバーエラー' });
+  } finally {
+    client.release();
   }
 });
 
@@ -760,6 +769,7 @@ router.post('/events/:id/distribute-points-external', async (req, res) => {
       distributed++;
     }
     const rankResult = { rows: dist.rows.map(r => ({ user_id: r.user_id, rank: r.rank })) };
+    await noticeResults(client, event, dist.rows, dist.participants);
 
     // 外部称号付与（総合）― 各ユーザーに最上位1称号のみ付与
     const awardedTitles = [];

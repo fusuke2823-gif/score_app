@@ -206,7 +206,7 @@ const _i18n = {
     'rate.scope_ext':'外部','rate.scope_int':'内部',
     'rate.my_label':'あなたのレート',
     'rate.th_player':'プレイヤー','rate.th_rank':'ランク','rate.th_rate':'レート',
-    'rate.empty':'該当ユーザーがいません','rate.empty_new':'このシーズンのレートは、最初の回の最終配布のあとに出ます','rate.prev_result':'{0}の結果へ','tour.next':'次へ','tour.finish':'おわり','ttour.welcome_title':'ようこそ ヘブバン ランクボードへ','ttour.welcome_text':'イベントのスコアを投稿して、みんなと順位を競うサイトです。<br>使い方をかんたんに案内します（30秒ほど）。','ttour.welcome_go':'案内を見る','ttour.s_event':'イベント','ttour.s_event_t':'受付中・開催予定の回です。タップすると、ランキングと投稿のボタンが見られます。','ttour.s_acts':'お知らせ・戦績・レート','ttour.s_acts_t':'投稿を続けると、成績に応じてレートとランクが付きます。シーズンの終わりには、最終ランクに応じた報酬があります。','ttour.s_menu':'メニュー','ttour.s_menu_t':'スコア投稿・ガチャ・ショップなどはここから。投稿の結果でたまるポイントで遊べます。','ttour.post_title':'さっそく投稿してみよう','ttour.post_text':'今は「{0}」が受付中です。遊んだらスコア結果の画面をスクショして、投稿してください。','ttour.post_go':'投稿する','ttour.s_open':'メニューを開く','ttour.s_open_t':'ここをタップして、メニューを開いてください。','ttour.s_post':'スコア投稿','ttour.s_post_t':'ここから投稿画面に進めます。タップしてください。','ttour.later':'あとで','ttour.ready_title':'準備OK','ttour.ready_text':'受付中の回が始まったら、スコアを投稿してみてください。','ttour.ready_posted':'投稿ありがとうございます。承認されるとランキングに載り、回が終わるとポイントが届きます。','tour.multi_title':'ほかの属性でも投稿できます','tour.multi_text':'スコアは<b>属性ごと</b>に投稿できます。同じ回をほかの属性でも遊んだら、属性を変えてもう一度投稿してください。ランキングにも属性ごとに載ります。','tour.multi_more':'ほかの属性も投稿する','tour.ask_title':'はじめての投稿','tour.ask_text':'投稿には、イベントで遊んだあとの<b>リザルト画面のスクショ</b>が必要です。<br>もう撮ってありますか？','tour.ask_yes':'スクショがある（投稿のしかたを見る）','tour.ask_no':'まだない','tour.none_title':'遊んだら、この画面を撮ってね','tour.none_text':'イベントのバトルが終わったら、最終スコアが出ている<b>スコア結果の画面</b>をスクショしてください。撮ったら、この「スコア投稿」から投稿できます。','tour.deadline':'{0} の締め切り：{1}','tour.ok':'わかった','tour.skip':'スキップ','tour.s_event':'どの回に投稿する？','tour.s_event_t':'投稿するイベントを選んでください。受付中の回だけが出ています。','tour.s_attr':'使った属性を選ぶ','tour.s_attr_t':'リザルトの編成で使った属性をタップしてください。属性ごとに1つずつ投稿できます。','tour.s_image':'スクショを選ぶ','tour.s_image_t':'ここをタップして、リザルト画面のスクショを選んでください。','tour.s_score':'スコアを入れる','tour.s_score_t':'画像の「最終スコア」の数字を、そのまま入れてください。','tour.s_submit':'最後にここを押す','tour.s_submit_t':'押せば投稿完了です。承認されるとランキングに載ります。','rate.tallying':'集計中','rate.tallying_note':'集計中です\n最終配布のあとに結果が出ます','rate.back':'← トップ',
+    'rate.empty':'該当ユーザーがいません','rate.empty_new':'このシーズンのレートは、最初の回の最終配布のあとに出ます','rate.prev_result':'{0}の結果へ','tour.next':'次へ','tour.finish':'おわり','ttour.welcome_title':'ようこそ ヘブバン ランクボードへ','ttour.welcome_text':'イベントのスコアを投稿して、みんなと順位を競うサイトです。<br>使い方をかんたんに案内します（30秒ほど）。','ttour.welcome_go':'案内を見る','ttour.s_event':'イベント','ttour.s_event_t':'受付中・開催予定の回です。タップすると、ランキングと投稿のボタンが見られます。','ttour.s_acts':'お知らせ・戦績・レート','ttour.s_acts_t':'投稿を続けると、成績に応じてレートとランクが付きます。シーズンの終わりには、最終ランクに応じた報酬があります。','ttour.s_menu':'メニュー','ttour.s_menu_t':'スコア投稿・ガチャ・ショップなどはここから。投稿の結果でたまるポイントで遊べます。','ttour.post_title':'さっそく投稿してみよう','ttour.post_text':'今は「{0}」が受付中です。遊んだらスコア結果の画面をスクショして、投稿してください。','ttour.post_go':'投稿する','ttour.s_open':'メニューを開く','ttour.s_open_t':'ここをタップして、メニューを開いてください。','ttour.s_post':'スコア投稿','ttour.s_post_t':'ここから投稿画面に進めます。タップしてください。','ttour.later':'あとで','ttour.ready_title':'準備OK','ttour.ready_text':'受付中の回が始まったら、スコアを投稿してみてください。','ttour.ready_posted':'投稿ありがとうございます。承認されるとランキングに載り、回が終わるとポイントが届きます。','tour.multi_title':'ほかの属性でも投稿できます','tour.multi_text':'スコアは<b>属性ごと</b>に投稿できます。同じ回をほかの属性でも遊んだら、属性を変えてもう一度投稿してください。ランキングにも属性ごとに載ります。','tour.multi_more':'ほかの属性も投稿する','tour.ask_title':'はじめての投稿','tour.ask_text':'投稿には、イベントで遊んだあとの<b>リザルト画面のスクショ</b>が必要です。<br>もう撮ってありますか？','tour.ask_yes':'スクショがある（投稿のしかたを見る）','tour.ask_no':'まだない','tour.none_title':'遊んだら、この画面を撮ってね','tour.none_text':'イベントのバトルが終わったら、最終スコアが出ている<b>スコア結果の画面</b>をスクショしてください。撮ったら、この「スコア投稿」から投稿できます。','tour.deadline':'{0} の締め切り：{1}','tour.ok':'わかった','tour.skip':'スキップ','tour.s_event':'どの回に投稿する？','tour.s_event_t':'投稿するイベントを選んでください。受付中の回だけが出ています。','tour.s_attr':'使った属性を選ぶ','tour.s_attr_t':'リザルトの編成で使った属性をタップしてください。属性ごとに1つずつ投稿できます。','tour.s_image':'スクショを選ぶ','tour.s_image_t':'ここをタップして、リザルト画面のスクショを選んでください。','tour.s_score':'スコアを入れる','tour.s_score_t':'画像の「最終スコア」の数字を、そのまま入れてください。','tour.s_submit':'最後にここを押す','tour.s_submit_t':'押せば投稿完了です。承認されるとランキングに載ります。','rate.tallying':'集計中','rate.tallying_note':'集計中です\n最終配布のあとに結果が出ます','rate.back':'← トップ','nt.title':'通知','nt.empty':'まだ通知はありません','nt.settings':'通知の設定','nt.back':'← 戻る','nt.push_card_t':'通知をスマホやPCに届ける','nt.push_card_d':'受付開始・締め切り前日・結果などを、サイトを開いていなくてもお知らせします。','nt.push_on':'通知を受け取る','nt.push_device':'この端末','nt.push_device_l':'この端末で通知を受け取る','nt.kinds':'受け取る通知','nt.kinds_note':'受け取らない通知も、ここ（ベル）の一覧には出ます。','nt.k_event_open':'受付開始','nt.k_deadline':'締め切り前日（まだ投稿していないとき）','nt.k_score':'スコアの承認・却下','nt.k_result':'結果（最終配布）','nt.k_season':'シーズンの終了と報酬','nt.denied':'通知がブロックされています。ブラウザ（端末）の設定で、このサイトの通知を許可してください。','nt.unsupported':'このブラウザは通知に対応していません。','nt.ios_t':'iPhone・iPad は「ホーム画面に追加」すると受け取れます','nt.ios_s1':'Safari の<b>共有ボタン</b>を押す（見当たらないときは「…」の中）','nt.ios_s2':'「<b>ホーム画面に追加</b>」を選ぶ（なければ下へスクロール）','nt.ios_s3':'右上の「<b>追加</b>」を押す','nt.ios_s4':'ホーム画面の<b>このアイコン</b>から開いて、ベルの「通知を受け取る」を押す','nt.ios_later':'あとで','nt.on_done':'この端末で通知を受け取ります','nt.off_done':'この端末の通知を止めました','nt.fail':'通知の設定に失敗しました','nt.event_open':'受付が始まりました','nt.event_open_s':'{0} 締め切り：{1}','nt.deadline':'締め切りまであと1日','nt.deadline_s':'{0}はまだ投稿していません。締め切り：{1}','nt.score_ok':'スコアが承認されました','nt.score_ok_s':'「{0}」{1}属性 {2}','nt.score_ng':'スコアが承認されませんでした','nt.score_ng_s':'「{0}」{1}属性{2}','nt.result':'結果が出ました','nt.result_s':'「{0}」{1}位（{2}人中）・{3}pt','nt.season':'{0}が終わりました','nt.season_s':'最終ランク {0}・報酬 {1}pt{2}','nt.season_title':'・称号「{0}」','nt.ago_now':'たった今','nt.ago_m':'{0}分前','nt.ago_h':'{0}時間前','nt.ago_d':'{0}日前',
     'rate.btn':'レートランキング',
     'submit.yt_url':'YouTube動画URL（任意）','submit.yt_hint':'YouTubeのURLのみ入力できます',
     'ranking.yt_watch':'YouTube動画を見る',
@@ -387,7 +387,7 @@ const _i18n = {
     'rate.scope_ext':'外部','rate.scope_int':'內部',
     'rate.my_label':'你的評分',
     'rate.th_player':'玩家','rate.th_rank':'等級','rate.th_rate':'評分',
-    'rate.empty':'沒有符合條件的玩家','rate.empty_new':'本賽季的評分將在第一場活動最終發放後顯示','rate.prev_result':'前往{0}的結果','tour.next':'下一步','tour.finish':'完成','ttour.welcome_title':'歡迎來到 緋染天空 排行榜','ttour.welcome_text':'這是投稿活動分數、和大家比拚名次的網站。<br>簡單介紹一下使用方法（約30秒）。','ttour.welcome_go':'查看介紹','ttour.s_event':'活動','ttour.s_event_t':'受理中與即將舉辦的場次。點選後可查看排行榜與投稿按鈕。','ttour.s_acts':'公告・戰績・評分','ttour.s_acts_t':'持續投稿後，會依成績獲得評分與段位。賽季結束時，會依最終段位發放獎勵。','ttour.s_menu':'選單','ttour.s_menu_t':'分數投稿・轉蛋・商店等都在這裡。可用投稿成績累積的點數遊玩。','ttour.post_title':'馬上來投稿吧','ttour.post_text':'目前「{0}」正在受理中。遊玩後請截取分數結果畫面並投稿。','ttour.post_go':'投稿','ttour.s_open':'打開選單','ttour.s_open_t':'點這裡打開選單。','ttour.s_post':'分數投稿','ttour.s_post_t':'從這裡進入投稿畫面。請點選。','ttour.later':'稍後','ttour.ready_title':'準備完成','ttour.ready_text':'受理中的場次開始後，請試著投稿分數。','ttour.ready_posted':'感謝投稿。通過審核後會顯示在排行榜上，場次結束後會發放點數。','tour.multi_title':'其他屬性也能投稿','tour.multi_text':'分數可以<b>依屬性分別</b>投稿。同一場用其他屬性遊玩後，請更換屬性再投稿一次。排行榜也會依屬性分別顯示。','tour.multi_more':'投稿其他屬性','tour.ask_title':'首次投稿','tour.ask_text':'投稿需要活動遊玩後的<b>結算畫面截圖</b>。<br>已經截好了嗎？','tour.ask_yes':'有截圖（查看投稿方法）','tour.ask_no':'還沒有','tour.none_title':'遊玩後請截取這個畫面','tour.none_text':'活動戰鬥結束後，請截取顯示最終分數的<b>分數結果畫面</b>。截好後即可在此「分數投稿」頁面投稿。','tour.deadline':'{0} 截止：{1}','tour.ok':'知道了','tour.skip':'跳過','tour.s_event':'要投稿哪一場？','tour.s_event_t':'請選擇要投稿的活動。這裡只顯示受理中的場次。','tour.s_attr':'選擇使用的屬性','tour.s_attr_t':'請點選結算時隊伍使用的屬性。每個屬性各可投稿一次。','tour.s_image':'選擇截圖','tour.s_image_t':'點這裡，選擇結算畫面的截圖。','tour.s_score':'輸入分數','tour.s_score_t':'請直接輸入圖片上「最終分數」的數字。','tour.s_submit':'最後按這裡','tour.s_submit_t':'按下即完成投稿。通過審核後會顯示在排行榜上。','rate.tallying':'統計中','rate.tallying_note':'統計中\n最終發放後將公布結果','rate.back':'← 首頁',
+    'rate.empty':'沒有符合條件的玩家','rate.empty_new':'本賽季的評分將在第一場活動最終發放後顯示','rate.prev_result':'前往{0}的結果','tour.next':'下一步','tour.finish':'完成','ttour.welcome_title':'歡迎來到 緋染天空 排行榜','ttour.welcome_text':'這是投稿活動分數、和大家比拚名次的網站。<br>簡單介紹一下使用方法（約30秒）。','ttour.welcome_go':'查看介紹','ttour.s_event':'活動','ttour.s_event_t':'受理中與即將舉辦的場次。點選後可查看排行榜與投稿按鈕。','ttour.s_acts':'公告・戰績・評分','ttour.s_acts_t':'持續投稿後，會依成績獲得評分與段位。賽季結束時，會依最終段位發放獎勵。','ttour.s_menu':'選單','ttour.s_menu_t':'分數投稿・轉蛋・商店等都在這裡。可用投稿成績累積的點數遊玩。','ttour.post_title':'馬上來投稿吧','ttour.post_text':'目前「{0}」正在受理中。遊玩後請截取分數結果畫面並投稿。','ttour.post_go':'投稿','ttour.s_open':'打開選單','ttour.s_open_t':'點這裡打開選單。','ttour.s_post':'分數投稿','ttour.s_post_t':'從這裡進入投稿畫面。請點選。','ttour.later':'稍後','ttour.ready_title':'準備完成','ttour.ready_text':'受理中的場次開始後，請試著投稿分數。','ttour.ready_posted':'感謝投稿。通過審核後會顯示在排行榜上，場次結束後會發放點數。','tour.multi_title':'其他屬性也能投稿','tour.multi_text':'分數可以<b>依屬性分別</b>投稿。同一場用其他屬性遊玩後，請更換屬性再投稿一次。排行榜也會依屬性分別顯示。','tour.multi_more':'投稿其他屬性','tour.ask_title':'首次投稿','tour.ask_text':'投稿需要活動遊玩後的<b>結算畫面截圖</b>。<br>已經截好了嗎？','tour.ask_yes':'有截圖（查看投稿方法）','tour.ask_no':'還沒有','tour.none_title':'遊玩後請截取這個畫面','tour.none_text':'活動戰鬥結束後，請截取顯示最終分數的<b>分數結果畫面</b>。截好後即可在此「分數投稿」頁面投稿。','tour.deadline':'{0} 截止：{1}','tour.ok':'知道了','tour.skip':'跳過','tour.s_event':'要投稿哪一場？','tour.s_event_t':'請選擇要投稿的活動。這裡只顯示受理中的場次。','tour.s_attr':'選擇使用的屬性','tour.s_attr_t':'請點選結算時隊伍使用的屬性。每個屬性各可投稿一次。','tour.s_image':'選擇截圖','tour.s_image_t':'點這裡，選擇結算畫面的截圖。','tour.s_score':'輸入分數','tour.s_score_t':'請直接輸入圖片上「最終分數」的數字。','tour.s_submit':'最後按這裡','tour.s_submit_t':'按下即完成投稿。通過審核後會顯示在排行榜上。','rate.tallying':'統計中','rate.tallying_note':'統計中\n最終發放後將公布結果','rate.back':'← 首頁','nt.title':'通知','nt.empty':'目前沒有通知','nt.settings':'通知設定','nt.back':'← 返回','nt.push_card_t':'將通知傳送到手機或電腦','nt.push_card_d':'受理開始・截止前一天・結果等，即使沒有開啟網站也會通知您。','nt.push_on':'接收通知','nt.push_device':'此裝置','nt.push_device_l':'在此裝置接收通知','nt.kinds':'接收的通知','nt.kinds_note':'不接收的通知仍會顯示在這裡（鈴鐺）的列表中。','nt.k_event_open':'受理開始','nt.k_deadline':'截止前一天（尚未投稿時）','nt.k_score':'分數審核結果','nt.k_result':'結果（最終發放）','nt.k_season':'賽季結束與獎勵','nt.denied':'通知已被封鎖。請在瀏覽器（裝置）設定中允許此網站的通知。','nt.unsupported':'此瀏覽器不支援通知。','nt.ios_t':'iPhone・iPad 需「加入主畫面」才能接收','nt.ios_s1':'點 Safari 的<b>分享按鈕</b>（找不到時在「…」裡）','nt.ios_s2':'選擇「<b>加入主畫面</b>」（沒有的話請往下捲動）','nt.ios_s3':'點右上角的「<b>新增</b>」','nt.ios_s4':'從主畫面的<b>這個圖示</b>開啟，再點鈴鐺的「接收通知」','nt.ios_later':'稍後','nt.on_done':'此裝置將接收通知','nt.off_done':'已停止此裝置的通知','nt.fail':'通知設定失敗','nt.event_open':'開始受理','nt.event_open_s':'{0} 截止：{1}','nt.deadline':'距離截止還有1天','nt.deadline_s':'{0} 尚未投稿。截止：{1}','nt.score_ok':'分數已通過審核','nt.score_ok_s':'「{0}」{1}屬性 {2}','nt.score_ng':'分數未通過審核','nt.score_ng_s':'「{0}」{1}屬性{2}','nt.result':'結果已公布','nt.result_s':'「{0}」第{1}名（共{2}人）・{3}pt','nt.season':'{0}已結束','nt.season_s':'最終段位 {0}・獎勵 {1}pt{2}','nt.season_title':'・稱號「{0}」','nt.ago_now':'剛剛','nt.ago_m':'{0}分鐘前','nt.ago_h':'{0}小時前','nt.ago_d':'{0}天前',
     'rate.btn':'評分排行榜',
     'submit.yt_url':'YouTube影片網址（選填）','submit.yt_hint':'僅限YouTube網址',
     'ranking.yt_watch':'觀看YouTube影片',
@@ -871,6 +871,7 @@ function renderNav() {
              <a href="/register.html" class="au-reg">${AU_ICON_REG}<span class="au-full">${t('nav.register_full')}</span><span class="au-short">${t('nav.register')}</span></a>`
         }
       </div>
+      ${user && (currentPath === '/' || currentPath === '/index.html') ? `<button type="button" class="nav-bell" id="nav-bell" onclick="toggleNotifPanel()" aria-label="${t('nt.title')}" aria-expanded="false">${NT_BELL}<b class="nav-bell-n" hidden></b></button>` : ''}
       <button class="nav-hamburger" id="nav-hamburger" onclick="toggleMobileNav()" aria-label="${t('nav.menu')}">
         <svg class="mb-ico" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="1.5" width="13" height="19" rx="2.5"/><path d="M8 17.5h4"/><path d="M6.5 5h7v8h-7z" stroke-width="1.2"/></svg><b class="mb-txt">${t('nav.menu')}</b>
       </button>
@@ -1034,6 +1035,7 @@ renderNav = function() {
   updateGachaNav().then(updateNavMarks);
   updateFeedbackBadge();
   updateAdminFeedbackBadge();
+  updateNotifBadge();
   checkGoogleLink();
   initAccountSettingsPrompt();
   if (!document.getElementById('announcement-modal')) initAnnouncementCheck();
@@ -1307,9 +1309,216 @@ async function updateNavMarks() {
   document.getElementById('nav-hamburger')?.classList.toggle('has-mark', any);
 }
 
-function logout() {
+async function logout() {
+  // この端末のプッシュ通知はログアウトした人には送らないので止める（待つのは最大1.5秒）
+  await Promise.race([notifUnsubscribe(true).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
   clearAuth();
   location.href = '/index.html';
+}
+
+// ===== 通知（ナビのベル・通知の一覧・プッシュ通知の設定）。サーバーは routes/notifications.js、utils/notify.js =====
+const NT_BELL = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></svg>';
+const NT_KINDS = ['event_open', 'deadline', 'score', 'result', 'season'];
+const NT_ICONS = {
+  event_open: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+  deadline: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/>',
+  score_ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/>',
+  score_ng: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  result: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 14v3M8.5 20.5h7L15 17H9z"/>',
+  season: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+};
+
+// 未読の数（ベルは TOP だけ。開くたびに1回）
+async function updateNotifBadge() {
+  if (!getUser() || !document.getElementById('nav-bell')) return;
+  try {
+    const { count } = await apiFetch('/notifications/unread-count');
+    const b = document.querySelector('#nav-bell .nav-bell-n');
+    if (b) { b.hidden = !count; b.textContent = count > 99 ? '99+' : count; }
+  } catch (_) {}
+}
+
+function toggleNotifPanel(force) {
+  const cur = document.getElementById('nt-panel');
+  const open = typeof force === 'boolean' ? force : !cur;
+  if (!open) { if (cur) { cur.remove(); document.getElementById('nav-bell')?.setAttribute('aria-expanded', 'false'); } return; }
+  if (cur) return;
+  toggleMobileNav(false);
+  const bg = document.createElement('div');
+  bg.id = 'nt-panel';
+  bg.className = 'nt-bg';
+  bg.innerHTML = `<div class="nt-box" role="dialog" aria-label="${t('nt.title')}"></div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) toggleNotifPanel(false); });
+  document.body.appendChild(bg);
+  document.getElementById('nav-bell')?.setAttribute('aria-expanded', 'true');
+  renderNotifList();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleNotifPanel(false); });
+
+function ntAgo(iso) {
+  const m = Math.floor((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return t('nt.ago_now');
+  if (m < 60) return t('nt.ago_m', m);
+  if (m < 24 * 60) return t('nt.ago_h', Math.floor(m / 60));
+  if (m < 7 * 24 * 60) return t('nt.ago_d', Math.floor(m / 1440));
+  const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+function ntDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+// 1件の見出しと説明（data から画面の言語で作る。プッシュの文面は utils/notify.js が同じ形で作る）
+function ntText(n) {
+  const d = n.data || {}, num = v => Number(v || 0).toLocaleString();
+  const evs = (d.events || []).map(e => `「${eventLabel(e)}」`).join(getLang() === 'zh' ? '、' : '');
+  switch (n.kind) {
+    case 'event_open': return { icon: 'event_open', title: t('nt.event_open'), sub: t('nt.event_open_s', evs, ntDate(d.end)) };
+    case 'deadline': return { icon: 'deadline', title: t('nt.deadline'), sub: t('nt.deadline_s', evs, ntDate(d.end)) };
+    case 'score': return d.ok
+      ? { icon: 'score_ok', title: t('nt.score_ok'), sub: t('nt.score_ok_s', eventLabel(d.event), d.attribute, num(d.score)) }
+      : { icon: 'score_ng', title: t('nt.score_ng'), sub: t('nt.score_ng_s', eventLabel(d.event), d.attribute, d.note ? `：${d.note}` : '') };
+    case 'result': return { icon: 'result', title: t('nt.result'), sub: t('nt.result_s', eventLabel(d.event), d.rank, d.participants, num(d.points)) };
+    case 'season': return { icon: 'season', title: t('nt.season', seasonLabel(d.season)), sub: t('nt.season_s', d.rank === 'Legend' ? 'LEGEND' : d.rank, num(d.points), d.title ? t('nt.season_title', d.title) : '') };
+  }
+  return { icon: 'event_open', title: n.kind, sub: '' };
+}
+
+async function renderNotifList() {
+  const box = document.querySelector('#nt-panel .nt-box');
+  if (!box) return;
+  box.innerHTML = `
+    <div class="nt-head"><b>${t('nt.title')}</b>
+      <button type="button" class="nt-gear" onclick="renderNotifSettings()" aria-label="${t('nt.settings')}"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+    <div class="nt-push-slot"></div>
+    <div class="nt-list"><div class="nt-empty">…</div></div>`;
+  ntPushCard(box.querySelector('.nt-push-slot'));
+  let list = [];
+  try { list = await apiFetch('/notifications'); } catch (_) {}
+  const el = box.querySelector('.nt-list');
+  if (!el) return;
+  el.innerHTML = list.length ? list.map(n => {
+    const x = ntText(n);
+    return `<a class="nt-item${n.read ? '' : ' unread'}${x.icon === 'score_ng' ? ' ng' : ''}" href="${escHtml(n.url || '/')}">
+      <span class="nt-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NT_ICONS[x.icon]}</svg></span>
+      <span class="nt-body"><b>${escHtml(x.title)}</b><span>${escHtml(x.sub)}</span><i>${ntAgo(n.created_at)}</i></span></a>`;
+  }).join('') : `<div class="nt-empty">${t('nt.empty')}</div>`;
+  // 開いたら全部読んだことにする（今回の未読は色を付けたまま見せる）
+  if (list.some(n => !n.read)) apiFetch('/notifications/read-all', { method: 'POST' }).then(() => { const b = document.querySelector('#nav-bell .nav-bell-n'); if (b) b.hidden = true; }).catch(() => {});
+}
+
+// ===== プッシュ通知（この端末で受け取る） =====
+const ntIsIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ntStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ntSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// この端末の今の状態：on（受け取っている）／off／denied（ブロック）／ios（ホーム画面に追加が必要）／unsupported
+async function ntPushState() {
+  if (!ntSupported()) return ntIsIOS() && !ntStandalone() ? 'ios' : 'unsupported';
+  if (Notification.permission === 'denied') return 'denied';
+  const reg = await navigator.serviceWorker.getRegistration('/');
+  const sub = reg && await reg.pushManager.getSubscription();
+  return sub && Notification.permission === 'granted' ? 'on' : 'off';
+}
+function ntKey(b64) {
+  const s = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+async function notifSubscribe() {
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return perm === 'denied' ? 'denied' : 'off';
+  const reg = await navigator.serviceWorker.register('/sw.js');
+  await navigator.serviceWorker.ready;
+  const { key } = await apiFetch('/notifications/vapid-key');
+  const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: ntKey(key) });
+  await apiFetch('/notifications/subscribe', { method: 'POST', body: JSON.stringify({ ...sub.toJSON(), lang: getLang() }) });
+  return 'on';
+}
+async function notifUnsubscribe(quiet) {
+  if (!ntSupported()) return;
+  const reg = await navigator.serviceWorker.getRegistration('/');
+  const sub = reg && await reg.pushManager.getSubscription();
+  if (!sub) return;
+  if (getToken()) await fetch(API + '/notifications/unsubscribe', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ endpoint: sub.endpoint }), keepalive: true }).catch(() => {});
+  await sub.unsubscribe();
+  if (!quiet) showToast(t('nt.off_done'));
+}
+
+// 一覧の上：まだ受け取っていない端末に「通知を受け取る」を出す
+async function ntPushCard(slot) {
+  const st = await ntPushState().catch(() => 'unsupported');
+  if (!slot.isConnected || st === 'on' || st === 'unsupported' || st === 'denied') return;
+  if (st === 'ios') return ntIosGuide(slot);
+  slot.innerHTML = `<div class="nt-card"><b>${t('nt.push_card_t')}</b><p>${t('nt.push_card_d')}</p><button type="button" class="btn btn-primary btn-sm">${t('nt.push_on')}</button></div>`;
+  const btn = slot.querySelector('button');
+  if (btn) btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      const r = await notifSubscribe();
+      if (r === 'on') { showToast(t('nt.on_done')); slot.innerHTML = ''; }
+      else if (r === 'denied') slot.innerHTML = `<div class="nt-card"><p>${t('nt.denied')}</p></div>`;
+      else btn.disabled = false;
+    } catch (_) { showToast(t('nt.fail'), 'error'); btn.disabled = false; }
+  };
+}
+
+// iPhone・iPad（Safari で開いている）：ホーム画面に追加する手順を図で見せる（サイトから追加はできないので、本人に操作してもらう）
+// 「あとで」で小さくたためる（端末に覚える）。たたんだ行を押すとまた開く
+const NT_IOS_STEPS = [
+  ['ios_s1', '<path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>'],
+  ['ios_s2', '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>'],
+  ['ios_s3', '<path d="M5 12.5l4.5 4.5L19 7.5"/>'],
+  ['ios_s4', null],
+];
+function ntIosGuide(slot) {
+  const folded = localStorage.getItem('hbr_ios_guide_fold') === '1';
+  if (folded) {
+    slot.innerHTML = `<button type="button" class="nt-ios-fold">${NT_BELL}<span>${t('nt.ios_t')}</span></button>`;
+    slot.querySelector('button').onclick = () => { localStorage.removeItem('hbr_ios_guide_fold'); ntIosGuide(slot); };
+    return;
+  }
+  slot.innerHTML = `<div class="nt-card nt-ios"><b>${t('nt.ios_t')}</b>
+    <ol>${NT_IOS_STEPS.map(([k, ico], i) => `<li><span class="nt-ios-n">${i + 1}</span><span class="nt-ios-ico">${ico
+      ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico}</svg>`
+      : '<img src="/icon-192.png" alt="" width="26" height="26">'}</span><span>${t('nt.' + k)}</span></li>`).join('')}</ol>
+    <button type="button" class="btn btn-secondary btn-sm">${t('nt.ios_later')}</button></div>`;
+  slot.querySelector('button').onclick = () => { localStorage.setItem('hbr_ios_guide_fold', '1'); ntIosGuide(slot); };
+}
+
+// 設定：この端末で受け取るか・種類ごとに受け取るか
+async function renderNotifSettings() {
+  const box = document.querySelector('#nt-panel .nt-box');
+  if (!box) return;
+  box.innerHTML = `<div class="nt-head"><button type="button" class="nt-back" onclick="renderNotifList()">${t('nt.back')}</button><b>${t('nt.settings')}</b><span></span></div><div class="nt-set"><div class="nt-empty">…</div></div>`;
+  const st = await ntPushState().catch(() => 'unsupported');
+  let prefs = {};
+  try { prefs = (await apiFetch('/notifications/prefs')).prefs; } catch (_) {}
+  const el = box.querySelector('.nt-set');
+  if (!el) return;
+  const sw = (id, on, label, dis) => `<label class="nt-sw${dis ? ' dis' : ''}"><span>${label}</span><input type="checkbox" data-k="${id}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}><i></i></label>`;
+  const note = st === 'ios' ? `<p class="nt-note">${t('nt.ios_t')}<br>${NT_IOS_STEPS.map(([k], i) => `${i + 1}. ${t('nt.' + k)}`).join('<br>')}</p>`
+    : st === 'denied' ? `<p class="nt-note">${t('nt.denied')}</p>`
+    : st === 'unsupported' ? `<p class="nt-note">${t('nt.unsupported')}</p>` : '';
+  el.innerHTML = `
+    <div class="nt-sec">${t('nt.push_device')}</div>
+    ${sw('device', st === 'on', t('nt.push_device_l'), !['on', 'off'].includes(st))}${note}
+    <div class="nt-sec">${t('nt.kinds')}</div>
+    ${NT_KINDS.map(k => sw(k, prefs[k] !== false, t('nt.k_' + k))).join('')}
+    <p class="nt-note">${t('nt.kinds_note')}</p>`;
+  el.querySelector('[data-k="device"]').onchange = async e => {
+    const cb = e.target; cb.disabled = true;
+    try {
+      if (cb.checked) { const r = await notifSubscribe(); if (r === 'on') showToast(t('nt.on_done')); }
+      else await notifUnsubscribe();
+    } catch (_) { showToast(t('nt.fail'), 'error'); }
+    renderNotifSettings();
+  };
+  NT_KINDS.forEach(k => {
+    el.querySelector(`[data-k="${k}"]`).onchange = async () => {
+      const next = Object.fromEntries(NT_KINDS.map(x => [x, el.querySelector(`[data-k="${x}"]`).checked]));
+      try { await apiFetch('/notifications/prefs', { method: 'PUT', body: JSON.stringify({ prefs: next }) }); } catch (_) { showToast(t('nt.fail'), 'error'); }
+    };
+  });
 }
 
 function requireLogin() {

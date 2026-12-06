@@ -242,6 +242,7 @@ async function grantSeasonRewards(client, season) {
   let titleId = null;
   // 称号の名前：I am LEGEND "2026秋"（シーズン名から「シーズン」を外す）
   const titleName = `I am LEGEND "${season.name.replace(/シーズン$/, '')}"`;
+  const notices = [];
   for (const r of rows) {
     const pts = SEASON_REWARD_POINTS[r.final_rank] || 0;
     if (pts > 0) {
@@ -261,7 +262,9 @@ async function grantSeasonRewards(client, season) {
       title = titleName;
     }
     await client.query('UPDATE season_states SET reward_points = $3, reward_title = $4 WHERE season_key = $1 AND user_id = $2', [season.key, r.user_id, pts, title]);
+    notices.push({ user_id: r.user_id, rank: r.final_rank, points: pts, title });
   }
+  await require('./notify').noticeSeason(client, season, notices);
 }
 
 // 終わったシーズンを締め、今のシーズンを計算し直す（最終配布のあと・起動時・1時間ごとに呼ぶ）

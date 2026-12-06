@@ -873,6 +873,38 @@ const initDB = async () => {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS top_tour_done BOOLEAN NOT NULL DEFAULT FALSE;
     `);
 
+    // 通知（utils/notify.js）：サイト内の通知、プッシュ通知の宛先（端末ごと）、時刻で決まる通知を送った印、種類ごとのプッシュの受け取り設定
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS notifications (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind VARCHAR(20) NOT NULL,
+        data JSONB NOT NULL DEFAULT '{}',
+        url VARCHAR(300),
+        pushed BOOLEAN NOT NULL DEFAULT FALSE,
+        read_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications (user_id, id DESC);
+      CREATE INDEX IF NOT EXISTS notifications_unpushed_idx ON notifications (id) WHERE pushed = FALSE;
+      CREATE TABLE IF NOT EXISTS push_subscriptions (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        endpoint TEXT NOT NULL UNIQUE,
+        p256dh TEXT NOT NULL,
+        auth TEXT NOT NULL,
+        lang VARCHAR(5) NOT NULL DEFAULT 'ja',
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        last_ok_at TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions (user_id);
+      CREATE TABLE IF NOT EXISTS notify_sent (
+        key VARCHAR(60) PRIMARY KEY,
+        sent_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_prefs JSONB NOT NULL DEFAULT '{}';
+    `);
+
     // フレームの種類（utils/frames.js）を frames テーブルにそろえる
     await require('../utils/frames').seedFrames(client);
 
