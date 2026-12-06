@@ -14,6 +14,7 @@ function startTopTour() {
       if (Date.now() - new Date(me.created_at).getTime() > TOP_TOUR_DAYS * 864e5) return resolve();
       // イベントのカードが並ぶまで待つ（最長5秒）
       for (let k = 0; k < 50 && !document.querySelector('#content .event-card'); k++) await new Promise(r => setTimeout(r, 100));
+      window._topTourShown = true; // この回はベルの紹介（common.js）を出さない
       topTourWelcome(me, resolve);
     } catch (_) { resolve(); }
   });

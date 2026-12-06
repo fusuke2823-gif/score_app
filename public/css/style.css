@@ -1090,3 +1090,6 @@ tr[data-is-self="1"]:not(.rank-1):not(.rank-2):not(.rank-3) .rank-num { color: #
 .nt-ios-fold { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 8px; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(255,77,101,0.35);
   background: rgba(255,77,101,0.07); color: #ffd6dc; font-size: 0.8rem; text-align: left; cursor: pointer; }
 .nt-ios-fold svg { width: 17px; height: 17px; flex-shrink: 0; }
+.nt-inapp-btns { display: flex; gap: 8px; margin: 2px 0 8px; }
+.nt-inapp-btns .btn { flex: 1; }
+.nt-card p.nt-inapp-alt { font-size: 0.74rem; color: var(--text-muted); }

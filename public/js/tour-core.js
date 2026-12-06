@@ -98,9 +98,9 @@ function tourSpotNext() {
   document.querySelector(s.el).scrollIntoView({ block: 'center', behavior: 'smooth' });
   const last = i === tr.steps.length - 1;
   tr.tip.innerHTML = `
-    <div class="tour-head"><span class="tour-step">STEP ${i + 1} / ${tr.steps.length}</span><button type="button" class="tour-skip">${t('tour.skip')}</button></div>
+    <div class="tour-head"><span class="tour-step">${tr.steps.length > 1 ? `STEP ${i + 1} / ${tr.steps.length}` : 'NEW'}</span><button type="button" class="tour-skip">${t('tour.skip')}</button></div>
     <div class="tour-title">${t(s.title)}</div><div class="tour-text">${t(s.text)}</div>
-    <div class="tour-dots">${tr.steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+    ${tr.steps.length > 1 ? `<div class="tour-dots">${tr.steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>` : ''}
     ${s.done ? '' : `<div class="tour-next"><button type="button" class="btn btn-primary">${t(last ? 'tour.finish' : 'tour.next')}</button></div>`}`;
   tr.tip.querySelector('.tour-skip').onclick = () => tourSpotEnd(true);
   const nb = tr.tip.querySelector('.tour-next .btn');
