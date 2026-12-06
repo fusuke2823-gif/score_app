@@ -121,7 +121,7 @@ function matchHtml(m, name, hidden) {
       <div class="m-pair-h">${attrBadge(a.attribute, true)}<span class="wl ${a.res}">${WL[a.res]}</span></div>
       ${mRow('あなた', 'c-me', a.attribute, a.me, a.res === 'l')}${mRow(name, 'c-rv', a.attribute, a.rv, a.res === 'w')}${mDiff(a.me, a.rv)}
     </div>`).join('');
-  return `<article class="res-card ${m.res}"${hidden ? ' hidden' : ''} style="--rt:${m.res === 'w' ? '#5ee2ff' : m.res === 'l' ? '#ff4d65' : '#888'}">
+  return `<article class="res-card ${m.res}"${hidden ? ' hidden' : ''}${type ? ` style="--rt:${type.color}"` : ''}>
     <header class="res-card-head"><div class="res-card-info">${type ? `<span class="res-type" style="--et:${type.color}">${type.label}</span>` : ''}<a class="res-name" href="/ranking.html?rival=1&id=${m.event_id}">${escHtml(m.name)}</a></div><span class="wl ${m.res}">${WL[m.res]}</span></header>
     <div class="res-rows">
       <div class="m-sec">全体</div>
