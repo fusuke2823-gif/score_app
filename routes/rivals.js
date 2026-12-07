@@ -133,6 +133,7 @@ router.get('/suggest', async (req, res) => {
     const mine = new Map(); // event_id -> 自分の順位
     // ある属性の中の順位の平均（その属性で出した回だけ。ほかの人は匿名を除く、自分は匿名も使う）
     let attrAvg = () => null;
+    let myMain = null; // 自分のよく使う属性（匿名も使う）
     if (ids.length) {
       // 各回の各人のベストと全体の順位（ほかの人の匿名のベストは、その回は出ていないことに）
       const best = (await pool.query(
@@ -152,6 +153,7 @@ router.get('/suggest', async (req, res) => {
       }
       // よく使う属性（出した回の数がいちばん多い属性。同じなら属性の中の順位の平均が良いほう）
       const astats = await R.attrStats(pool, ids, [me, ...byUser.keys()]);
+      myMain = R.mainAttr(events, astats, me, true);
       attrAvg = (uid, a) => R.avg(ids.map(eid => astats.get(eid)?.get(uid)?.get(a)).filter(x => x && (uid === me || !x.anon)).map(x => x.rank));
       for (const [uid, ranks] of byUser) {
         let w = 0, l = 0, d = 0;
@@ -168,7 +170,7 @@ router.get('/suggest', async (req, res) => {
     }
     const withStat = uid => ({ uid, ...(stat.get(uid) || { joined: 0, avg_rank: null, shared: 0, w: 0, l: 0, d: 0, main_attr: null }) });
 
-    let list = [];
+    let list = [], attrFallback = false;
     if (by === 'rate') {
       // 前と今の水準（ランクをまたいでも1本のものさし）を合わせる。今のシーズンに出た回が少ないうちは前を重く、4回からは半々
       const mix = uid => {
@@ -186,10 +188,13 @@ router.get('/suggest', async (req, res) => {
     } else {
       list = [...stat.keys()].map(withStat);
       if (by === 'attr') {
-        // その属性をよく使う人を、その属性の中の平均順位が自分に近い順（自分がその属性で出ていなければ良い順）
-        const myA = attrAvg(me, attr);
+        // その属性をよく使う人を、その属性の中の平均順位が自分に近い順。
+        // 自分がその属性で出ていなければ全体の平均順位が近い順（それもなければ属性の中の順位が良い順）
+        const myA = attrAvg(me, attr), myAll = R.avg([...mine.values()]);
+        attrFallback = myA == null;
+        const near = myA != null ? (x => Math.abs(x.attr_avg - myA)) : myAll != null ? (x => Math.abs(x.avg_rank - myAll)) : (x => x.attr_avg);
         list = list.filter(x => x.main_attr === attr).map(x => ({ ...x, attr_avg: attrAvg(x.uid, attr) }));
-        list.sort((a, b) => (myA == null ? a.attr_avg - b.attr_avg : Math.abs(a.attr_avg - myA) - Math.abs(b.attr_avg - myA)) || b.joined - a.joined);
+        list.sort((a, b) => near(a) - near(b) || b.joined - a.joined);
       } else {
         const need = Math.min(2, mine.size || 1);
         list = list.filter(x => x.shared >= need);
@@ -198,9 +203,12 @@ router.get('/suggest', async (req, res) => {
       list = list.slice(0, SUGGEST_MAX);
     }
 
-    const profiles = new Map((await pool.query(`${PROFILE_SQL} WHERE u.id = ANY($1)`, [list.map(x => x.uid)])).rows.map(r => [r.id, profile(r)]));
+    const profiles = new Map((await pool.query(`${PROFILE_SQL} WHERE u.id = ANY($1)`, [[me, ...list.map(x => x.uid)]])).rows.map(r => [r.id, profile(r)]));
     res.json({
-      by, events: events.length, joined_rate: liveBy.has(me) || prevBy.has(me), prev_season: prevKey ? seasonByKey(prevKey)?.name : null,
+      by, events: events.length, attr_fallback: attrFallback, joined_rate: liveBy.has(me) || prevBy.has(me), prev_season: prevKey ? seasonByKey(prevKey)?.name : null,
+      // 比べるための自分の情報（おすすめと同じ項目）
+      me: { ...profiles.get(me), rate: rateOf(liveBy.get(me)), prev_rate: rateOf(prevBy.get(me)), joined: mine.size, avg_rank: R.avg([...mine.values()]),
+        main_attr: myMain, attr_avg: attr ? attrAvg(me, attr) : null },
       list: list.filter(x => profiles.has(x.uid)).map(({ uid, gap, ...x }) => ({
         ...profiles.get(uid), ...x, is_rival: false, rate: rateOf(liveBy.get(uid)), prev_rate: rateOf(prevBy.get(uid)),
       })),

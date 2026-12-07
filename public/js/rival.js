@@ -62,8 +62,11 @@ function openRivalAdd() {
       <div class="fl-box">
         <div class="fl-head">${RIVAL_ICON}ライバルを追加<button type="button" class="fl-x" onclick="closeRivalAdd()" aria-label="閉じる"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="fl-body">
-          <p class="rv-add-note" id="rv-add-note"></p>
-          <input type="search" id="rv-add-q" class="form-input" placeholder="名前で探す" autocomplete="off">
+          <div class="rv-add-top">
+            <p class="rv-add-note" id="rv-add-note"></p>
+            <input type="search" id="rv-add-q" class="form-input" placeholder="名前で探す" autocomplete="off">
+            <div id="rv-sug-top"></div>
+          </div>
           <div id="rv-add-list" class="rv-add-list"></div>
         </div>
       </div>`;
@@ -94,6 +97,7 @@ async function rivalSearch() {
   const q = document.getElementById('rv-add-q').value.trim();
   const el = document.getElementById('rv-add-list');
   if (!q) { rivalSuggest(_rvSugKey); return; }
+  document.getElementById('rv-sug-top').innerHTML = ''; // 探しているあいだはおすすめの切り替えと自分の行を出さない
   try {
     const list = await apiFetch(`/rivals/search?q=${encodeURIComponent(q)}`);
     if (document.getElementById('rv-add-q').value.trim() !== q) return; // 打ち直されていたら古い結果は出さない
@@ -120,25 +124,38 @@ const RV_SUG_TABS = [['event', 'イベント順位が近い'], ['rate', 'レー�
 async function rivalSuggest(key) {
   _rvSugKey = key;
   const isAttr = !RV_SUG_TABS.some(([k]) => k === key);
-  const el = document.getElementById('rv-add-list');
-  const tab = (k, label, cls = '') => `<button type="button" class="rv-sug-tab${cls}${k === key ? ' active' : ''}" onclick="rivalSuggest('${k}')">${label}</button>`;
-  el.innerHTML = `<div class="rv-sug-head">おすすめ</div>
+  const top = document.getElementById('rv-sug-top'), el = document.getElementById('rv-add-list');
+  const body = document.querySelector('#rv-add .fl-body');
+  if (body) body.scrollTop = 0;
+  const tab = (k, label) => `<button type="button" class="rv-sug-tab${k === key ? ' active' : ''}" onclick="rivalSuggest('${k}')">${label}</button>`;
+  // 切り替えと自分の行は上に止めておく（下の一覧だけ動く）
+  top.innerHTML = `<div class="rv-sug-head">おすすめ</div>
     <div class="rv-sug-tabs">${RV_SUG_TABS.map(([k, label]) => tab(k, label)).join('')}</div>
     <div class="attr-filter rv-sug-attrs">${['火', '氷', '雷', '光', '闇', '無'].map(a => `<button type="button" class="attr-btn attr-${a}${a === key ? ' active' : ''}" onclick="rivalSuggest('${a}')">${escHtml(t('attr.' + a) || a)}</button>`).join('')}</div>
-    <div class="rv-sug-body"><div class="loading"><div class="spinner"></div></div></div>`;
+    <div id="rv-sug-me"></div>`;
+  el.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
   try {
     const r = await apiFetch(`/rivals/suggest?${isAttr ? `attr=${encodeURIComponent(key)}` : `by=${key}`}`);
     if (_rvSugKey !== key || document.getElementById('rv-add-q').value.trim()) return;
     // 名前の下：今と前のレート、直近5回の平均順位とよく使う属性（どのおすすめでも同じ）
-    //   属性を選んだときは、平均順位をその属性の中の順位にする（並びもそれで決めている）
-    const why = u => isAttr
-      ? `直近${r.events}回 ${escHtml(key)}属性の中で平均${u.attr_avg != null ? u.attr_avg.toFixed(1) : '-'}位`
-      : `直近${r.events}回 ${u.joined ? `平均${u.avg_rank.toFixed(1)}位` : '不参加'}${u.main_attr ? `・よく使う ${attrBadge(u.main_attr, true)}` : ''}`;
+    //   属性を選んだときは、平均順位をその属性の中の順位にする（並びもそれで決めている）。
+    //   自分がその属性で出ていないときは全体の平均順位で並べているので、全体の平均順位も出す
+    const A = escHtml(key);
+    const all = u => (u.joined ? `平均${u.avg_rank.toFixed(1)}位` : '不参加');
+    const inAttr = u => (u.attr_avg != null ? `${A}属性の中で平均${u.attr_avg.toFixed(1)}位` : `${A}属性では不参加`);
+    const why = u => !isAttr
+      ? `直近${r.events}回 ${all(u)}${u.main_attr ? `・よく使う ${attrBadge(u.main_attr, true)}` : ''}`
+      : r.attr_fallback ? `直近${r.events}回 ${all(u)}・${inAttr(u)}` : `直近${r.events}回 ${inAttr(u)}`;
     const empty = key === 'rate' ? (r.joined_rate ? '近くにいる人が見つかりませんでした' : 'シーズンに参加すると出てきます')
       : isAttr ? 'この属性をよく使う人が見つかりませんでした' : 'まだ見つかりません。イベントに出ると出てきます';
-    el.querySelector('.rv-sug-body').innerHTML = (r.list.length ? r.list.map(u => rivalAddItem(u, `${rivalSugRates(u)}<small>${why(u)}</small>`)).join('') : `<p class="rv-add-none">${empty}</p>`);
+    // 自分（同じ項目で比べられるように）
+    document.getElementById('rv-sug-me').innerHTML = `<div class="rv-add-item rv-sug-me">
+        <span class="rank-avatar">${rivalAvatar(r.me)}</span>
+        <span class="rv-add-info"><b>あなた</b>${rivalSugRates(r.me)}<small>${why(r.me)}</small></span>
+      </div>`;
+    el.innerHTML = r.list.length ? r.list.map(u => rivalAddItem(u, `${rivalSugRates(u)}<small>${why(u)}</small>`)).join('') : `<p class="rv-add-none">${empty}</p>`;
   } catch (err) {
-    el.querySelector('.rv-sug-body').innerHTML = `<div class="alert alert-error">${escHtml(err.message)}</div>`;
+    el.innerHTML = `<div class="alert alert-error">${escHtml(err.message)}</div>`;
   }
 }
 // 今のレートと前のシーズンのレート（バッジと数字）
