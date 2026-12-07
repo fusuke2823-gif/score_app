@@ -56,6 +56,7 @@ function openRivalAdd() {
     m = document.createElement('div');
     m.id = 'rv-add';
     m.className = 'fl-modal';
+    m.dataset.swipe = 'head'; // 下に引いて閉じるのは見出しだけ（一覧は普通にスクロール）
     m.hidden = true;
     m.onclick = e => { if (e.target === m) closeRivalAdd(); };
     m.innerHTML = `

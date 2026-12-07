@@ -567,6 +567,8 @@ function initSheetSwipe(modal) {
     y0 = null;
     if (!matchMedia('(max-width: 640px)').matches || e.target.closest('input')) return;
     if (body && body.contains(e.target) && body.scrollTop > 0) return;
+    // data-swipe="head" のシートは、上の見出し（つまみと題名）を引いたときだけ閉じる（中身は普通にスクロールしたいことが多いので）
+    if (modal.dataset.swipe === 'head' && e.target !== box && !e.target.closest('.fl-head')) return;
     y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); drag = false;
   }, { passive: true });
   box.addEventListener('touchmove', e => {
