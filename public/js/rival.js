@@ -61,12 +61,12 @@ function openRivalAdd() {
     m.innerHTML = `
       <div class="fl-box">
         <div class="fl-head">${RIVAL_ICON}ライバルを追加<button type="button" class="fl-x" onclick="closeRivalAdd()" aria-label="閉じる"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="rv-add-top">
+          <p class="rv-add-note" id="rv-add-note"></p>
+          <input type="search" id="rv-add-q" class="form-input" placeholder="名前で探す" autocomplete="off">
+          <div id="rv-sug-top"></div>
+        </div>
         <div class="fl-body">
-          <div class="rv-add-top">
-            <p class="rv-add-note" id="rv-add-note"></p>
-            <input type="search" id="rv-add-q" class="form-input" placeholder="名前で探す" autocomplete="off">
-            <div id="rv-sug-top"></div>
-          </div>
           <div id="rv-add-list" class="rv-add-list"></div>
         </div>
       </div>`;
