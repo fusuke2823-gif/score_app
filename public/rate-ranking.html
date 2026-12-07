@@ -101,6 +101,25 @@
 .rr-rank-label { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; vertical-align:middle; }
 .rr-rank-label img { height:28px; width:auto; object-fit:contain; }
 .rr-exn { font-weight:700; font-size:0.86rem; color:#a855f7; }
+/* 並び：順位・アイコン・名前・ランク・レート（スコアのランキングに寄せる） */
+#rate-ranking-content .ranking-table :is(.col-rk, .col-name) { text-align:center; }
+#rate-ranking-content .ranking-table td.col-name a { color:var(--text-primary); }
+#rate-ranking-content .ranking-table td.col-name a:hover { color:var(--accent-hover); text-decoration:none; }
+@media (max-width:640px) {
+  /* 名前の欄を広く：順位・アイコンは左へ、ランク・レートは右へ寄せる（ランキング画面と同じ詰め方） */
+  #rate-ranking-content .ranking-table th:first-child, #rate-ranking-content .ranking-table td:first-child { width:22px; padding-left:4px; padding-right:0; }
+  #rate-ranking-content .ranking-table:has(tr.has-frame) :is(td, th):first-child { padding-left:7px; }
+  #rate-ranking-content .ranking-table th:last-child, #rate-ranking-content .ranking-table td:last-child { padding-right:8px; }
+  #rate-ranking-content .ranking-table:has(tr.has-frame) :is(td, th):last-child { padding-right:13px; }
+  /* ランクとレートはくっつけて右端に（名前は残りの欄の真ん中に） */
+  #rate-ranking-content .ranking-table :is(td, th).col-rk { width:34px; padding-left:4px; padding-right:0; }
+  #rate-ranking-content .ranking-table :is(td, th):last-child { width:1%; white-space:nowrap; padding-left:6px; }
+  #rate-ranking-content .ranking-table .col-avatar { padding-left:2px; padding-right:2px; }
+  #rate-ranking-content .ranking-table th:is(:first-child, .col-rk) { font-size:0.68rem; letter-spacing:0; }
+  /* EX の順位はバッジの下に小さく（列が広がらないように） */
+  #rate-ranking-content .rr-rank-label { flex-direction:column; gap:0; }
+  #rate-ranking-content .rr-exn { font-size:0.62rem; line-height:1; margin-top:-2px; }
+}
 @media (max-width:480px) {
   .rr-name { font-size:1.2rem; }
 }
@@ -319,8 +338,8 @@ function renderTable(list) {
       <tr class="${fc ? `has-frame ${fc}` : ''}${pos <= 3 ? ` rank-${pos}` : ''}${isSelf ? ' is-me' : ''}">
         <td><span class="rank-num">${pos}</span></td>
         <td class="col-avatar"><a class="rank-avatar" href="/user.html?id=${r.id}">${avatarInner}</a></td>
-        <td style="text-align:center"><a href="/user.html?id=${r.id}" style="color:#fff;text-decoration:none;font-weight:bold">${escHtml(r.username)}</a></td>
-        <td style="text-align:center">${rankLabel}</td>
+        <td class="col-name"><a href="/user.html?id=${r.id}">${escHtml(r.username)}</a></td>
+        <td class="col-rk">${rankLabel}</td>
         <td class="rate-score">${IS_ADMIN && viewing()?.current
           ? `<button type="button" class="rr-trend-btn" onclick="openTrend(${r.id})" title="レートの推移"><span class="score-val">${rate}</span></button>`
           : `<span class="score-val">${rate}</span>`}</td>
@@ -332,8 +351,8 @@ function renderTable(list) {
         <tr>
           <th>${t('ranking.th_rank')}</th>
           <th class="col-avatar"></th>
-          <th>${RIVAL ? 'ライバル' : t('rate.th_player')}</th>
-          <th style="text-align:center">${t('rate.th_rank')}</th>
+          <th class="col-name">${RIVAL ? 'ライバル' : t('rate.th_player')}</th>
+          <th class="col-rk">${t('rate.th_rank')}</th>
           <th style="text-align:right">${t('rate.th_rate')}</th>
         </tr>
       </thead>
