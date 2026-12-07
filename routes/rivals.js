@@ -4,7 +4,7 @@ const router = express.Router();
 const pool = require('../db/index');
 const { authenticateToken } = require('../middleware/auth');
 const { optimizeUrl } = require('../utils/cloudinary');
-const { liveSeasonKey, seasonByKey } = require('../utils/seasons');
+const { liveSeasonKey, seasonByKey, seasonsUntil, display: seasonDisplay } = require('../utils/seasons');
 const R = require('../utils/rivals');
 
 router.use(authenticateToken);
@@ -80,6 +80,131 @@ router.get('/search', async (req, res) => {
       [req.user.id, `%${like}%`, `${like}%`]
     )).rows;
     res.json(rows.map(r => ({ ...profile(r), is_rival: !!r.is_rival })));
+  } catch (err) { fail(res, err); }
+});
+
+// おすすめ（追加のシートで、名前を入れる前に出す）
+//   ?by=event（既定）：イベント順位が近い人（直近の終わった回で、いっしょに出た回の順位の差が小さい人）
+//   ?by=rate：レートが近い人（前のシーズンと今のシーズンの水準を合わせて見る。今のシーズンの始めは前を重く）
+//   ?attr=火 など：その属性をよく使う人（直近の回の、その属性の中の平均順位が自分に近い順）
+//   どれも、今のレートと前のシーズンのレートをつける
+const SUGGEST_EVENTS = 5;
+const SUGGEST_MAX = 10;
+const RATE_MIX_EVENTS = 4;
+const ATTRS = ['火', '氷', '雷', '光', '闇', '無'];
+
+// シーズンのレートランキングの並び（1位から）。{ id, pos, level, events, comp_rank, s_rate, x_rate, legend_rank }
+//   live = true は今のシーズン（ランクとレートは users のいまの値）、false は締めたシーズン（最後の水準から）
+async function seasonOrder(key, live) {
+  const rows = (await pool.query(
+    `SELECT st.user_id AS id, st.level::float AS level, st.events, st.final_rank, u.comp_rank, u.s_rate, u.x_rate
+     FROM season_states st JOIN users u ON u.id = st.user_id
+     WHERE st.season_key = $1 AND st.events > 0 ORDER BY st.level DESC, st.total_pt DESC, u.id`, [key]
+  )).rows;
+  let legendN = 0;
+  return rows.map((r, i) => {
+    const d = live ? { rank: r.comp_rank, sRate: r.s_rate, xRate: r.x_rate } : seasonDisplay(r.level, r.final_rank === 'Legend');
+    return { id: r.id, pos: i + 1, level: r.level, events: r.events, comp_rank: d.rank, s_rate: d.sRate, x_rate: d.xRate, legend_rank: d.rank === 'Legend' ? ++legendN : null };
+  });
+}
+const rateOf = r => r && { comp_rank: r.comp_rank, s_rate: r.s_rate, x_rate: r.x_rate, legend_rank: r.legend_rank };
+
+router.get('/suggest', async (req, res) => {
+  const attr = req.query.attr ? String(req.query.attr) : null;
+  const by = attr ? 'attr' : req.query.by === 'rate' ? 'rate' : 'event';
+  if (attr && !ATTRS.includes(attr)) return res.status(400).json({ error: '属性が不正です' });
+  try {
+    const me = req.user.id;
+    const skip = new Set([me, ...(await rivalIds(me))]);
+
+    // 今のシーズンと前のシーズン（締めたものだけ）のレート
+    const liveKey = await liveSeasonKey(pool);
+    const all = seasonsUntil(new Date());
+    const li = all.findIndex(s => s.key === liveKey);
+    const prevKey = li > 0 && (await pool.query('SELECT 1 FROM seasons_done WHERE season_key = $1', [all[li - 1].key])).rows.length ? all[li - 1].key : null;
+    const liveRows = liveKey ? await seasonOrder(liveKey, true) : [];
+    const prevRows = prevKey ? await seasonOrder(prevKey, false) : [];
+    const liveBy = new Map(liveRows.map(r => [r.id, r])), prevBy = new Map(prevRows.map(r => [r.id, r]));
+
+    // 直近の終わった回の成績（平均順位・参加回数・よく使う属性・自分との勝ち負け）。どのおすすめにも出す
+    const events = (await R.endedEvents(pool)).slice(-SUGGEST_EVENTS);
+    const ids = events.map(e => e.id);
+    const stat = new Map(); // user_id -> 成績
+    const mine = new Map(); // event_id -> 自分の順位
+    // ある属性の中の順位の平均（その属性で出した回だけ。ほかの人は匿名を除く、自分は匿名も使う）
+    let attrAvg = () => null;
+    if (ids.length) {
+      // 各回の各人のベストと全体の順位（ほかの人の匿名のベストは、その回は出ていないことに）
+      const best = (await pool.query(
+        `WITH b AS (
+           SELECT DISTINCT ON (event_id, user_id) event_id, user_id, approved_score, is_anonymous
+           FROM scores WHERE event_id = ANY($1) AND approved_score IS NOT NULL AND ranking_scope IN ('public', 'external')
+           ORDER BY event_id, user_id, approved_score DESC
+         )
+         SELECT event_id, user_id, is_anonymous, RANK() OVER (PARTITION BY event_id ORDER BY approved_score DESC)::int AS rank FROM b`, [ids]
+      )).rows;
+      const byUser = new Map(); // user_id -> Map<event_id, rank>
+      for (const r of best) {
+        if (r.user_id === me) { mine.set(r.event_id, r.rank); continue; }
+        if (r.is_anonymous || skip.has(r.user_id)) continue;
+        if (!byUser.has(r.user_id)) byUser.set(r.user_id, new Map());
+        byUser.get(r.user_id).set(r.event_id, r.rank);
+      }
+      // よく使う属性（出した回の数がいちばん多い属性。同じなら属性の中の順位の平均が良いほう）
+      const astats = await R.attrStats(pool, ids, [me, ...byUser.keys()]);
+      attrAvg = (uid, a) => R.avg(ids.map(eid => astats.get(eid)?.get(uid)?.get(a)).filter(x => x && (uid === me || !x.anon)).map(x => x.rank));
+      for (const [uid, ranks] of byUser) {
+        let w = 0, l = 0, d = 0;
+        const diffs = [];
+        for (const [eid, rk] of ranks) {
+          if (!mine.has(eid)) continue;
+          const m = mine.get(eid);
+          diffs.push(Math.abs(m - rk));
+          if (m < rk) w++; else if (m > rk) l++; else d++;
+        }
+        stat.set(uid, { joined: ranks.size, avg_rank: R.avg([...ranks.values()]), shared: diffs.length, w, l, d, gap: R.avg(diffs),
+          main_attr: R.mainAttr(events, astats, uid, false) });
+      }
+    }
+    const withStat = uid => ({ uid, ...(stat.get(uid) || { joined: 0, avg_rank: null, shared: 0, w: 0, l: 0, d: 0, main_attr: null }) });
+
+    let list = [];
+    if (by === 'rate') {
+      // 前と今の水準（ランクをまたいでも1本のものさし）を合わせる。今のシーズンに出た回が少ないうちは前を重く、4回からは半々
+      const mix = uid => {
+        const c = liveBy.get(uid), p = prevBy.get(uid);
+        if (c && p) { const a = Math.min(c.events, RATE_MIX_EVENTS) / RATE_MIX_EVENTS / 2; return p.level * (1 - a) + c.level * a; }
+        return c ? c.level : p ? p.level : null;
+      };
+      const mine = mix(me);
+      if (mine != null) {
+        list = [...new Set([...liveBy.keys(), ...prevBy.keys()])].filter(uid => !skip.has(uid))
+          .map(uid => ({ uid, v: mix(uid) }))
+          .sort((a, b) => Math.abs(a.v - mine) - Math.abs(b.v - mine) || b.v - a.v)
+          .slice(0, SUGGEST_MAX).map(x => withStat(x.uid));
+      }
+    } else {
+      list = [...stat.keys()].map(withStat);
+      if (by === 'attr') {
+        // その属性をよく使う人を、その属性の中の平均順位が自分に近い順（自分がその属性で出ていなければ良い順）
+        const myA = attrAvg(me, attr);
+        list = list.filter(x => x.main_attr === attr).map(x => ({ ...x, attr_avg: attrAvg(x.uid, attr) }));
+        list.sort((a, b) => (myA == null ? a.attr_avg - b.attr_avg : Math.abs(a.attr_avg - myA) - Math.abs(b.attr_avg - myA)) || b.joined - a.joined);
+      } else {
+        const need = Math.min(2, mine.size || 1);
+        list = list.filter(x => x.shared >= need);
+        list.sort((a, b) => a.gap - b.gap || b.shared - a.shared);
+      }
+      list = list.slice(0, SUGGEST_MAX);
+    }
+
+    const profiles = new Map((await pool.query(`${PROFILE_SQL} WHERE u.id = ANY($1)`, [list.map(x => x.uid)])).rows.map(r => [r.id, profile(r)]));
+    res.json({
+      by, events: events.length, joined_rate: liveBy.has(me) || prevBy.has(me), prev_season: prevKey ? seasonByKey(prevKey)?.name : null,
+      list: list.filter(x => profiles.has(x.uid)).map(({ uid, gap, ...x }) => ({
+        ...profiles.get(uid), ...x, is_rival: false, rate: rateOf(liveBy.get(uid)), prev_rate: rateOf(prevBy.get(uid)),
+      })),
+    });
   } catch (err) { fail(res, err); }
 });
 

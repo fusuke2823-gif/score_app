@@ -75,9 +75,9 @@ function openRivalAdd() {
   m.hidden = false;
   lockBodyScroll();
   rivalAddNote();
-  document.getElementById('rv-add-list').innerHTML = '';
   const q = document.getElementById('rv-add-q');
   q.value = '';
+  rivalSuggest(_rvSugKey);
   setTimeout(() => q.focus(), 50);
 }
 function closeRivalAdd() {
@@ -93,21 +93,60 @@ function rivalAddNote() {
 async function rivalSearch() {
   const q = document.getElementById('rv-add-q').value.trim();
   const el = document.getElementById('rv-add-list');
-  if (!q) { el.innerHTML = ''; return; }
+  if (!q) { rivalSuggest(_rvSugKey); return; }
   try {
     const list = await apiFetch(`/rivals/search?q=${encodeURIComponent(q)}`);
-    const full = _rivals && _rivals.list.length >= _rivals.max;
-    el.innerHTML = list.length ? list.map(u => `
-      <div class="rv-add-item">
-        <span class="rank-avatar">${rivalAvatar(u)}</span>
-        <b>${escHtml(u.username)}</b>
-        ${u.is_rival ? '<span class="rv-add-on">登録済み</span>'
-          : `<button type="button" class="btn btn-sm btn-primary" ${full ? 'disabled' : ''} onclick="rivalAdd(${u.id}, this)">追加</button>`}
-      </div>`).join('') : '<p class="rv-add-none">見つかりませんでした</p>';
+    if (document.getElementById('rv-add-q').value.trim() !== q) return; // 打ち直されていたら古い結果は出さない
+    el.innerHTML = list.length ? list.map(u => rivalAddItem(u)).join('') : '<p class="rv-add-none">見つかりませんでした</p>';
   } catch (err) {
     el.innerHTML = `<div class="alert alert-error">${escHtml(err.message)}</div>`;
   }
 }
+// 探した人・おすすめの人の1行（sub は名前の下に出す HTML）
+function rivalAddItem(u, sub = '') {
+  const full = _rivals && _rivals.list.length >= _rivals.max;
+  return `
+      <div class="rv-add-item">
+        <a class="rank-avatar" href="/user.html?id=${u.id}">${rivalAvatar(u)}</a>
+        <span class="rv-add-info"><b>${escHtml(u.username)}</b>${sub}</span>
+        ${u.is_rival ? '<span class="rv-add-on">登録済み</span>'
+          : `<button type="button" class="btn btn-sm btn-primary" ${full ? 'disabled' : ''} onclick="rivalAdd(${u.id}, this)">追加</button>`}
+      </div>`;
+}
+
+// ===== おすすめ（名前を入れる前に出す）：イベント順位が近い／レートが近い／よく使う属性 =====
+let _rvSugKey = 'event'; // 'event'・'rate'、または '火' など（その属性をよく使う人）
+const RV_SUG_TABS = [['event', 'イベント順位が近い'], ['rate', 'レートが近い']];
+async function rivalSuggest(key) {
+  _rvSugKey = key;
+  const isAttr = !RV_SUG_TABS.some(([k]) => k === key);
+  const el = document.getElementById('rv-add-list');
+  const tab = (k, label, cls = '') => `<button type="button" class="rv-sug-tab${cls}${k === key ? ' active' : ''}" onclick="rivalSuggest('${k}')">${label}</button>`;
+  el.innerHTML = `<div class="rv-sug-head">おすすめ</div>
+    <div class="rv-sug-tabs">${RV_SUG_TABS.map(([k, label]) => tab(k, label)).join('')}</div>
+    <div class="attr-filter rv-sug-attrs">${['火', '氷', '雷', '光', '闇', '無'].map(a => `<button type="button" class="attr-btn attr-${a}${a === key ? ' active' : ''}" onclick="rivalSuggest('${a}')">${escHtml(t('attr.' + a) || a)}</button>`).join('')}</div>
+    <div class="rv-sug-body"><div class="loading"><div class="spinner"></div></div></div>`;
+  try {
+    const r = await apiFetch(`/rivals/suggest?${isAttr ? `attr=${encodeURIComponent(key)}` : `by=${key}`}`);
+    if (_rvSugKey !== key || document.getElementById('rv-add-q').value.trim()) return;
+    // 名前の下：今と前のレート、直近5回の平均順位とよく使う属性（どのおすすめでも同じ）
+    //   属性を選んだときは、平均順位をその属性の中の順位にする（並びもそれで決めている）
+    const why = u => isAttr
+      ? `直近${r.events}回 ${escHtml(key)}属性の中で平均${u.attr_avg != null ? u.attr_avg.toFixed(1) : '-'}位`
+      : `直近${r.events}回 ${u.joined ? `平均${u.avg_rank.toFixed(1)}位` : '不参加'}${u.main_attr ? `・よく使う ${attrBadge(u.main_attr, true)}` : ''}`;
+    const empty = key === 'rate' ? (r.joined_rate ? '近くにいる人が見つかりませんでした' : 'シーズンに参加すると出てきます')
+      : isAttr ? 'この属性をよく使う人が見つかりませんでした' : 'まだ見つかりません。イベントに出ると出てきます';
+    el.querySelector('.rv-sug-body').innerHTML = (r.list.length ? r.list.map(u => rivalAddItem(u, `${rivalSugRates(u)}<small>${why(u)}</small>`)).join('') : `<p class="rv-add-none">${empty}</p>`);
+  } catch (err) {
+    el.querySelector('.rv-sug-body').innerHTML = `<div class="alert alert-error">${escHtml(err.message)}</div>`;
+  }
+}
+// 今のレートと前のシーズンのレート（バッジと数字）
+function rivalSugRates(u) {
+  const one = (label, x) => `<span class="rv-sug-rate"><i>${label}</i>${x ? rivalRankHtml(x) : '<em>-</em>'}</span>`;
+  return `<span class="rv-sug-rates">${one('今', u.rate)}${one('前', u.prev_rate)}</span>`;
+}
+
 async function rivalAdd(id, btn) {
   btn.disabled = true;
   try {
