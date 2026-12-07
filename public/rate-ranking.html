@@ -82,6 +82,9 @@
 }
 
 /* ===== 表 ===== */
+/* 表のカードは左右の余白を詰めて表を広く（スマホは画面の端近くまで。ランキング画面と同じ） */
+.rr-card { padding-left:12px; padding-right:12px; }
+@media (max-width:640px) { .rr-card { padding:14px 6px; margin-left:-8px; margin-right:-8px; } }
 .rate-score { font-size:0.95rem; font-weight:bold; text-align:right; font-variant-numeric:tabular-nums; }
 /* 見出しは止めて、フレームの飾りが上からのぞかないよう不透明に（ランキング画面と同じ） */
 #rate-ranking-content .ranking-table th { white-space:nowrap; z-index:30; background:#17152e; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:6px 0 0 #17152e; }
@@ -112,13 +115,14 @@
   #rate-ranking-content .ranking-table th:last-child, #rate-ranking-content .ranking-table td:last-child { padding-right:8px; }
   #rate-ranking-content .ranking-table:has(tr.has-frame) :is(td, th):last-child { padding-right:13px; }
   /* ランクとレートはくっつけて右端に（名前は残りの欄の真ん中に） */
-  #rate-ranking-content .ranking-table :is(td, th).col-rk { width:34px; padding-left:4px; padding-right:0; }
+  #rate-ranking-content .ranking-table :is(td, th).col-rk { width:1%; padding-left:4px; padding-right:0; }
   #rate-ranking-content .ranking-table :is(td, th):last-child { width:1%; white-space:nowrap; padding-left:6px; }
   #rate-ranking-content .ranking-table .col-avatar { padding-left:2px; padding-right:2px; }
   #rate-ranking-content .ranking-table th:is(:first-child, .col-rk) { font-size:0.68rem; letter-spacing:0; }
-  /* EX の順位はバッジの下に小さく（列が広がらないように） */
-  #rate-ranking-content .rr-rank-label { flex-direction:column; gap:0; }
-  #rate-ranking-content .rr-exn { font-size:0.62rem; line-height:1; margin-top:-2px; }
+  /* EX の順位はバッジの右に小さく。バッジと順位をひとまとまりで列の真ん中に置き、
+     順位の幅をそろえて（1位・12位）EX のバッジどうしが上下でずれないように */
+  #rate-ranking-content .rr-rank-label { gap:2px; }
+  #rate-ranking-content .rr-exn { font-size:0.72rem; min-width:2.3em; text-align:left; font-variant-numeric:tabular-nums; }
 }
 @media (max-width:480px) {
   .rr-name { font-size:1.2rem; }
@@ -162,7 +166,7 @@
   </div>
   <div id="my-rate-area"></div>
 
-  <div class="card">
+  <div class="card rr-card">
     <div id="rate-ranking-content">
       <div class="loading"><div class="spinner"></div><span data-i18n="loading">読み込み中...</span></div>
     </div>
