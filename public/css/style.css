@@ -1139,6 +1139,8 @@ tr[data-is-self="1"]:not(.rank-1):not(.rank-2):not(.rank-3) .rank-num { color: #
 .rv-sug-tab.active { border-color: rgba(255,107,128,0.7); background: rgba(255,77,101,0.16); color: #fff; opacity: 1; }
 /* 探す欄・おすすめの切り替え・自分の行は上に止める（下の一覧だけ動く） */
 #rv-add .fl-body { padding-top: 0; }
+/* スマホ：ライバルを追加のシートは高く、高さを決めておく（おすすめを切り替えても箱の大きさが変わらないように） */
+@media (max-width: 640px) { #rv-add .fl-box { height: 92vh; height: 92dvh; max-height: none; } }
 .rv-add-top { position: sticky; top: 0; z-index: 3; margin: 0 -20px; padding: 4px 20px 6px; background: #151327; }
 .rv-add-top .rv-add-item { border-top: none; }
 .rv-sug-me { margin: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(94,226,255,0.3); background: rgba(94,226,255,0.06); }
