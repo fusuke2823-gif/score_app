@@ -180,7 +180,8 @@ router.get('/suggest', async (req, res) => {
       };
       const mine = mix(me);
       if (mine != null) {
-        list = [...new Set([...liveBy.keys(), ...prevBy.keys()])].filter(uid => !skip.has(uid))
+        // 直近の回に1回も出ていない人は出さない（stat にあるのは直近の回に出た人だけ）
+        list = [...new Set([...liveBy.keys(), ...prevBy.keys()])].filter(uid => !skip.has(uid) && stat.has(uid))
           .map(uid => ({ uid, v: mix(uid) }))
           .sort((a, b) => Math.abs(a.v - mine) - Math.abs(b.v - mine) || b.v - a.v)
           .slice(0, SUGGEST_MAX).map(x => withStat(x.uid));
