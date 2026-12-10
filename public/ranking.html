@@ -669,7 +669,21 @@ function toggleInfoMode() {
       if (iconCell.dataset.orig) { iconCell.innerHTML = iconCell.dataset.orig; delete iconCell.dataset.orig; }
       if (nameCell.dataset.orig) { nameCell.innerHTML = nameCell.dataset.orig; delete nameCell.dataset.orig; }
     }
+    // フレームも隠す（だれか分からないように）
+    if (_infoOff && tr.classList.contains('has-frame')) {
+      tr.dataset.frame = [...tr.classList].filter(c => c !== 'has-frame' && !c.startsWith('rank-')).join(' ');
+      tr.classList.remove('has-frame', ...tr.dataset.frame.split(' ').filter(Boolean));
+    } else if (!_infoOff && tr.dataset.frame != null) {
+      tr.classList.add('has-frame', ...tr.dataset.frame.split(' ').filter(Boolean));
+      delete tr.dataset.frame;
+    }
   });
+  // フレームのあいだの隙間は、上下どちらもフレームがあるときだけ
+  document.querySelectorAll('tr.fgap').forEach(g => {
+    const both = g.previousElementSibling?.classList.contains('has-frame') && g.nextElementSibling?.classList.contains('has-frame');
+    g.style.display = both ? '' : 'none';
+  });
+  fitFrameRows();
 }
 
 function scrollToSelf() {

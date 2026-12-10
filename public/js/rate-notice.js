@@ -442,7 +442,6 @@ function rnPromote(v, legendRank, skip) {
     };
     // 出始めの誤タップで閉じないように、少し待ってから押せるように
     setTimeout(() => { el.onclick = close; }, 700);
-    setTimeout(close, 4200);
   });
 }
 
@@ -474,7 +473,7 @@ function openRateModal(data, mode, from, onClose) {
       <div class="rn-head"><span class="rn-eyebrow">RATE UPDATE</span><span class="rn-season">${escHtml(seasonLabel(data.season.name))}</span></div>
       ${banner}
       <div class="rn-hero">
-        <div class="rn-badge-wrap"><div class="rn-burst"></div><img class="rn-badge" src="${rnBadge(first, data.now.rank === 'Legend' && first.rank === 'Legend' ? data.legend_rank : null)}" alt=""><div class="rn-flash"></div></div>
+        <div class="rn-badge-wrap"><div class="rn-burst"></div><img class="rn-badge" src="${rnBadge(first, data.legend_rank)}" alt=""><div class="rn-flash"></div></div>
         <div class="rn-rank">${rnRankText(first)}</div>
         <div class="rn-rate"><span class="rn-k">RATE</span><span class="rn-num">${first.rate}</span><span class="rn-delta"></span></div>
         ${['C', 'B', 'A', 'S'].includes(first.rank) ? `<div class="rn-bar"><i style="width:${first.rate / 10}%"></i></div>` : '<div class="rn-bar" style="visibility:hidden"><i></i></div>'}
@@ -549,6 +548,7 @@ function openRateModal(data, mode, from, onClose) {
   (async () => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !shown.length) return finish();
     await wait(650);
+    const lastRank = shown[shown.length - 1].after.rank; // 今のランク
     for (let i = 0; i < shown.length && !skipping; i++) {
       const s = shown[i], gi = from + i + 1; // グラフ上の点の番号
       modal.querySelectorAll('.rn-step').forEach(r => r.classList.remove('now'));
@@ -563,9 +563,11 @@ function openRateModal(data, mode, from, onClose) {
         const cont = xs(s.before.rank) && xs(s.after.rank); // X・Ex・LEGEND どうしはレートの目盛りが続いている
         if (!cont) await countTo(s.before.rate, up ? 1000 : 0, 500); // C〜S は段の中で 0〜1000
         if (skipping) break;
-        if (up) await rnPromote(s.after, i === shown.length - 1 ? data.legend_rank : null, () => skipping); // 上がったときは画面いっぱいの昇格演出
+        // 上がったときは画面いっぱいの昇格演出。ただし今のランクより上の段には出さない（途中で上がってまた落ちた分）
+        // なので LEGEND の演出は今 LEGEND のときだけで、バッジは今の順位
+        if (up && RN_ORDER.indexOf(s.after.rank) <= RN_ORDER.indexOf(lastRank)) await rnPromote(s.after, data.legend_rank, () => skipping);
         if (skipping) break;
-        setState(s.after, i === shown.length - 1 ? data.legend_rank : null);
+        setState(s.after, data.legend_rank); // LEGEND のバッジは途中の回でも最終順位で
         const badge = $('.rn-badge'); badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop');
         const burst = $('.rn-burst'); burst.classList.remove('go'); void burst.offsetWidth; if (up) burst.classList.add('go');
         const flash = $('.rn-flash');
