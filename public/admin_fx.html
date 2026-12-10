@@ -49,7 +49,7 @@
 
   <div class="card fx-sec">
     <h2>シーズン</h2>
-    <p class="fx-note">シーズンが変わったときに出る、前のシーズンの結果と開幕の演出です。</p>
+    <p class="fx-note">次のシーズンの変わり目に出る予定の、今のシーズンの結果と次のシーズンの開幕の演出です（順位やレートはダミー）。<span id="fx-season-info"></span></p>
     <div class="fx-btns">
       <button class="btn btn-secondary" onclick="fxOpening()">開幕</button>
       <button class="btn btn-secondary" onclick="fxEnding(false)">終了（結果）</button>
@@ -96,14 +96,29 @@ function fxRate(from, to) {
     legend_rank: to === 'Legend' ? 3 : null, prev: null }, 'update', 0, () => {});
 }
 
-function fxOpening() {
-  playSeasonOpening({ season: fxSeason() }, 'new');
+// 次に出る予定のシーズン（今のシーズンの終了・次のシーズンの開幕）。名前・期間・報酬は本番と同じ決め方
+let FX_NEXT = null;
+const fxNext = async () => FX_NEXT || (FX_NEXT = await apiFetch('/admin/fx/seasons'));
+fxNext().then(d => {
+  const el = document.getElementById('fx-season-info');
+  if (el && d.ending && d.opening) el.textContent = `終了：${d.ending.name}　開幕：${d.opening.name}${d.opening.reward ? '' : '（1位の報酬のフレームはまだないので出ません）'}`;
+}).catch(() => {});
+
+async function fxOpening() {
+  const d = await fxNext();
+  if (!d.opening) return showToast('次のシーズンが見つかりません', 'error');
+  playSeasonOpening({ season: d.opening }, 'new');
 }
-function fxEnding(winner) {
-  const prev = { key: '2026-09', name: '2026秋シーズン', ...fxView(winner ? 'Legend' : 'X', winner ? 2380 : 1460),
+async function fxEnding(winner) {
+  const d = await fxNext();
+  const e = d.ending;
+  if (!e) return showToast('今のシーズンが見つかりません', 'error');
+  const rank = winner ? 'Legend' : 'X';
+  // 報酬は締めるときと同じ：ランクごとのポイント、LEGEND には称号（utils/seasons.js の grantSeasonRewards）
+  const prev = { key: e.key, name: e.name, ...fxView(rank, winner ? 2380 : 1460),
     position: winner ? 1 : 18, participants: 240, winner,
-    season_reward: { points: winner ? 3000 : 800, title: winner ? '2026秋シーズン 1位' : null },
-    reward: winner ? { css_class: 'frame-season-2026-09', name: '2026秋シーズン' } : null };
+    season_reward: { points: d.reward_points[rank], title: rank === 'Legend' ? `I am LEGEND "${e.name.replace(/シーズン$/, '')}"` : null },
+    reward: winner ? e.winner_reward : null };
   playSeasonEnding(prev);
 }
 </script>

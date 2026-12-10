@@ -11,7 +11,7 @@ const { GIMMICKS, gimmickSummary } = require('../utils/specialGachaGimmicks');
 const { DIST_BONUS_KEYS, getDistBonusSettings, computeExternalDistribution } = require('../utils/distribution');
 const { PULL_COST: SPECIAL_GACHA_PULL_COST } = require('./specialGacha');
 const { COOP_TIERS_KEY, getCoopTiers, getCoopStatus } = require('../utils/coop');
-const { syncSeasons, seasonByKey, userProgress, placesAfterEvents, seasonsUntil } = require('../utils/seasons');
+const { syncSeasons, seasonByKey, userProgress, placesAfterEvents, seasonsUntil, currentSeason, SEASON_REWARD_POINTS } = require('../utils/seasons');
 const { getAttrCheckMode, rejudgeStored, invalidateRefs } = require('../utils/attrJudge');
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -24,6 +24,31 @@ cloudinary.config({
 });
 
 router.use(authenticateToken, requireAdmin);
+
+// ===== 演出のテスト（admin_fx.html） =====
+// 次に出る予定のシーズン演出：今のシーズンの終了（結果）と、その次のシーズンの開幕
+// 名前・期間・報酬のフレームは本番と同じ決め方で（フレームは管理画面で隠していれば出ない）
+router.get('/fx/seasons', async (req, res) => {
+  try {
+    const { FRAMES } = require('../utils/frames');
+    const info = async s => {
+      if (!s) return null;
+      const def = FRAMES.find(f => f.season === s.key);
+      const fr = def && (await pool.query('SELECT name FROM frames WHERE css_class = $1 AND is_active = TRUE', [def.cls])).rows[0];
+      return { key: s.key, name: s.name, start: s.start, last_day: new Date(s.end.getTime() - 24 * 60 * 60 * 1000),
+        reward: fr ? { css_class: def.cls, name: fr.name } : null,
+        // 締めたときの1位の報酬（シーズン中は隠していても、1位には買えるようになる）
+        winner_reward: def ? { css_class: def.cls, name: fr?.name || def.label + 'フレーム' } : null };
+    };
+    const cur = currentSeason(new Date());
+    const all = seasonsUntil(new Date('2100-01-01'));
+    const next = cur && all[all.findIndex(s => s.key === cur.key) + 1];
+    res.json({ ending: await info(cur), opening: await info(next || null), reward_points: SEASON_REWARD_POINTS });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'サーバーエラー' });
+  }
+});
 
 // ===== 属性の自動判定（utils/attrJudge.js） =====
 // 集計：期間内に判定した投稿の振り分けと、AIの推定と最終的な属性の食い違い（テスト中も本番中も見る）

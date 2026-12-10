@@ -38,6 +38,7 @@ const FRAMES = [
   // シーズン1位の報酬（シーズン中は見せるだけ。締めたら1位の人だけ買える）
   { cls: 'frame-season-2026-09', label: '2026秋シーズン', price: 3000, colors: ['#ffd36b', '#ff8a2e', '#d0302f'], season: '2026-09' },
   { cls: 'frame-season-2026-12', label: '2026冬シーズン', price: 3000, colors: ['#ffffff', '#d9f2ff', '#8ccfff', '#7a9cff'], season: '2026-12' },
+  { cls: 'frame-season-2027-03', label: '2027春シーズン', price: 3000, colors: ['#ffffff', '#ffe0ec', '#ffb0cc', '#f47aa8'], season: '2027-03' },
 ];
 
 const frameByClass = cls => FRAMES.find(f => f.cls === cls) || null;
