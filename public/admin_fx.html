@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="ヘブバンランクボード">
+<title>演出 - 管理</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&display=swap">
+<style>
+.fx-sec { margin-bottom:16px; }
+.fx-sec h2 { font-size:1rem; margin:0 0 4px; }
+.fx-note { font-size:0.76rem; color:var(--text-muted); margin:0 0 12px; }
+.fx-btns { display:flex; flex-wrap:wrap; gap:8px; }
+.fx-btns .btn { display:inline-flex; align-items:center; gap:6px; }
+.fx-btns .btn img { height:22px; width:auto; }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="container" style="padding-top:20px;padding-bottom:40px">
+  <div class="admin-head">
+    <h1 class="page-title">演出</h1>
+    <div class="admin-nav" data-current="fx"></div>
+  </div>
+  <p class="fx-note">ユーザーに出る演出を、ダミーのデータでその場で流して確かめるためのページです。レートや記録は変わりません。</p>
+
+  <div class="card fx-sec">
+    <h2>ランク昇格</h2>
+    <p class="fx-note">レート更新の途中でランクが上がったときに、画面いっぱいに出る演出だけを流します。</p>
+    <div class="fx-btns" id="fx-promo"></div>
+  </div>
+
+  <div class="card fx-sec">
+    <h2>レート更新</h2>
+    <p class="fx-note">TOP に出るレート更新の画面を、ランクが変わる回を含めて流します（昇格の演出もこの中で出ます）。</p>
+    <div class="fx-btns">
+      <button class="btn btn-secondary" onclick="fxRate('S', 'X')">S → X</button>
+      <button class="btn btn-secondary" onclick="fxRate('X', 'Ex')">X → EX</button>
+      <button class="btn btn-secondary" onclick="fxRate('Ex', 'Legend')">EX → LEGEND</button>
+      <button class="btn btn-secondary" onclick="fxRate('A', 'S')">A → S</button>
+      <button class="btn btn-secondary" onclick="fxRate('X', 'X')">ランク変わらず</button>
+      <button class="btn btn-secondary" onclick="fxRate('X', 'S')">ランクダウン</button>
+    </div>
+  </div>
+
+  <div class="card fx-sec">
+    <h2>シーズン</h2>
+    <p class="fx-note">シーズンが変わったときに出る、前のシーズンの結果と開幕の演出です。</p>
+    <div class="fx-btns">
+      <button class="btn btn-secondary" onclick="fxOpening()">開幕</button>
+      <button class="btn btn-secondary" onclick="fxEnding(false)">終了（結果）</button>
+      <button class="btn btn-secondary" onclick="fxEnding(true)">終了（1位）</button>
+    </div>
+  </div>
+</main>
+<script>window.RN_NO_AUTO = true;</script>
+<script src="/js/common.js"></script>
+<script src="/js/rate-notice.js"></script>
+<script>
+renderNav();
+if (!requireAdmin()) throw new Error('redirect');
+
+const FX_RANKS = ['B', 'A', 'S', 'X', 'Ex', 'Legend'];
+const fxLabel = r => (r === 'Legend' ? 'LEGEND' : r === 'Ex' ? 'EX' : r);
+document.getElementById('fx-promo').innerHTML = FX_RANKS.map(r =>
+  `<button class="btn btn-secondary" onclick="fxPromo('${r}')"><img src="${r === 'Legend' ? '/img/legend1.webp' : rankImgSrc(r)}" alt="">${fxLabel(r)}</button>`).join('');
+
+function fxPromo(rank) {
+  rnStyle();
+  rnPromote({ rank, rate: 1000 }, 1, () => false);
+}
+
+// ダミーの状態（ランク・レート・グラフの高さ）。高さはランクの段＋段の中の割合
+const FX_Y = { C: 0, B: 1, A: 2, S: 3, X: 4, Ex: 5, Legend: 5 };
+const fxView = (rank, rate) => ({ rank, rate, y: +(FX_Y[rank] + (rank === 'X' ? rate / 1500 : ['Ex', 'Legend'].includes(rank) ? (rate - 1500) / 700 : rate / 1000)).toFixed(3) });
+const FX_RATE = { A: [620, 960], S: [540, 920], X: [1380, 1470], Ex: [1980, 2150], Legend: [2210, 2260] };
+const fxSeason = () => ({ key: '2026-12', name: '2026冬シーズン', start: '2026-11-27T00:00:00Z', last_day: '2027-03-03T00:00:00Z',
+  reward: { css_class: 'frame-season-2026-12', name: '2026冬シーズン' } });
+
+function fxRate(from, to) {
+  const [a1, a2] = FX_RATE[from] || [500, 900];
+  const s0 = fxView(from, a1), s1 = fxView(from, a2);
+  let s2;
+  if (to === from) s2 = fxView(from, a2 + 40);
+  else if (FX_RATE[to]) s2 = fxView(to, ['X', 'Ex', 'Legend'].includes(to) && ['X', 'Ex', 'Legend'].includes(from) ? FX_RATE[to][0] : 120);
+  else s2 = fxView(to, 880); // ランクダウン
+  const steps = [
+    { name: 'スコアアタック#105', event_type: 'score_attack', before: s0, after: s1 },
+    { name: 'セラフ遭遇戦演習#9', event_type: 'seraph', before: s1, after: s2 },
+  ];
+  openRateModal({ season: fxSeason(), start: fxView(from, Math.max(0, a1 - 200)), steps, now: s2, position: 12, participants: 240,
+    legend_rank: to === 'Legend' ? 3 : null, prev: null }, 'update', 0, () => {});
+}
+
+function fxOpening() {
+  playSeasonOpening({ season: fxSeason() }, 'new');
+}
+function fxEnding(winner) {
+  const prev = { key: '2026-09', name: '2026秋シーズン', ...fxView(winner ? 'Legend' : 'X', winner ? 2380 : 1460),
+    position: winner ? 1 : 18, participants: 240, winner,
+    season_reward: { points: winner ? 3000 : 800, title: winner ? '2026秋シーズン 1位' : null },
+    reward: winner ? { css_class: 'frame-season-2026-09', name: '2026秋シーズン' } : null };
+  playSeasonEnding(prev);
+}
+</script>
+</body>
+</html>

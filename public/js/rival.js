@@ -246,6 +246,6 @@ function rivalAvatar(u) {
 function rivalRankHtml(r) {
   if (!r) return '<span class="rv-norate">シーズン未参加</span>';
   const rate = ['X', 'Ex', 'Legend'].includes(r.comp_rank) ? r.x_rate : r.s_rate;
-  const img = r.comp_rank === 'Legend' ? `/img/legend${r.legend_rank}.webp` : `/img/rank_${r.comp_rank.toLowerCase()}.webp`;
+  const img = r.comp_rank === 'Legend' ? `/img/legend${r.legend_rank}.webp` : rankImgSrc(r.comp_rank);
   return `<img src="${img}" alt="${escHtml(r.comp_rank)}">${rate != null ? Math.floor(rate) : '-'}`;
 }

@@ -9,7 +9,7 @@ const RN_ORDER = ['C', 'B', 'A', 'S', 'X', 'Ex', 'Legend'];
 const RN_TIER = ['C', 'B', 'A', 'S', 'X', 'Ex'];
 
 const rnBadge = (v, legendRank) => v.rank === 'Legend'
-  ? `/img/legend${legendRank || 1}.webp` : `/img/rank_${v.rank.toLowerCase()}.webp`;
+  ? `/img/legend${legendRank || 1}.webp` : rankImgSrc(v.rank);
 const rnRankText = (v, d) => v.rank === 'Legend' ? `LEGEND${d?.legend_rank ? ` <small>${d.legend_rank}位</small>` : ''}` : v.rank;
 // 回の短い名前（グラフの下と一覧で使う）
 function rnShort(step) {
@@ -293,6 +293,53 @@ function rnStyle() {
   @keyframes rnBurst { 0% { opacity:0; transform:scale(0.2); } 30% { opacity:1; } 100% { opacity:0; transform:scale(1.6); } }
   @keyframes rnFlash { 0% { opacity:0; transform:translate(-50%, 10px) scale(0.6); } 18% { opacity:1; transform:translate(-50%, 0) scale(1.12); } 30% { transform:translate(-50%, 0) scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:translate(-50%, -8px); } }
   @media (prefers-reduced-motion: reduce) { #rate-modal, .rn-box, .rn-badge.pop, .rn-burst.go, .rn-flash.go { animation:none; } }
+  /* ===== ランク昇格の演出（画面いっぱい）。色はなったランクの色（--pc） ===== */
+  #rn-promo { position:fixed; inset:0; z-index:2170; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer;
+    background:radial-gradient(70% 55% at 50% 46%, color-mix(in srgb, var(--pc) 34%, #120d22), #05040d 78%); animation:rnFade 0.3s ease both; }
+  #rn-promo.out { animation:rpOut 0.45s ease both; }
+  /* 後ろの光：やわらかい光のかたまりがゆっくり回る（線は出さない） */
+  .rp-halo { position:absolute; left:50%; top:46%; width:130vmin; height:130vmin; margin:-65vmin 0 0 -65vmin; border-radius:50%; pointer-events:none; opacity:0; filter:blur(28px);
+    background:conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--pc) 45%, transparent) 40deg, transparent 100deg, color-mix(in srgb, var(--pc) 30%, transparent) 160deg, transparent 220deg, color-mix(in srgb, var(--pc) 40%, transparent) 290deg, transparent 360deg);
+    -webkit-mask:radial-gradient(circle, #000 20%, transparent 68%); mask:radial-gradient(circle, #000 20%, transparent 68%);
+    animation:rpRays 1s ease-out 0.2s forwards, rpSpin 18s linear infinite; }
+  /* 出た瞬間に広がる光の輪 */
+  .rp-ring { position:absolute; left:50%; top:46%; width:60vmin; height:60vmin; margin:-30vmin 0 0 -30vmin; border-radius:50%; pointer-events:none; opacity:0;
+    border:2px solid color-mix(in srgb, var(--pc) 60%, #fff); box-shadow:0 0 24px color-mix(in srgb, var(--pc) 70%, transparent), inset 0 0 24px color-mix(in srgb, var(--pc) 50%, transparent);
+    animation:rpRing 1s cubic-bezier(.2,.8,.3,1) 0.55s forwards; }
+  .rp-glow { position:absolute; left:50%; top:46%; width:120vmin; height:120vmin; margin:-60vmin 0 0 -60vmin; border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle, color-mix(in srgb, var(--pc) 55%, #fff) 0%, color-mix(in srgb, var(--pc) 30%, transparent) 22%, transparent 55%);
+    opacity:0; animation:rpGlow 1.1s ease-out 0.35s forwards; }
+  /* 舞い上がる光の粒 */
+  .rp-dust i { position:absolute; bottom:-10px; width:3px; height:3px; border-radius:50%; background:color-mix(in srgb, var(--pc) 40%, #fff);
+    box-shadow:0 0 6px color-mix(in srgb, var(--pc) 70%, #fff); opacity:0; animation:rpRise linear infinite; }
+  .rp-body { position:relative; z-index:2; width:min(92vw, 460px); display:flex; flex-direction:column; align-items:center; text-align:center; }
+  /* 上下の飾り：真ん中から左右に開く */
+  .rp-orn { width:100%; height:auto; display:block; overflow:visible; transform:scaleX(0); opacity:0;
+    filter:drop-shadow(0 1px 0 rgba(60,35,5,0.6)) drop-shadow(0 0 8px color-mix(in srgb, var(--pc) 60%, transparent)); animation:rpOpen 0.75s cubic-bezier(.2,.8,.2,1) 0.25s forwards; }
+  .rp-orn.bottom { width:80%; animation-name:rpOpenB; animation-delay:0.4s; margin-top:4px; transform:scale(0, -1); }
+  .rp-orn .rp-spark { fill:#fff; transform-box:fill-box; transform-origin:center; animation:rpTwinkle 1.8s ease-in-out 1.2s infinite; }
+  .rp-badge { position:relative; height:160px; margin:2px 0 6px; display:flex; align-items:center; justify-content:center; }
+  .rp-badge img { height:156px; width:auto; max-width:250px; object-fit:contain; opacity:0;
+    filter:drop-shadow(0 0 16px color-mix(in srgb, var(--pc) 75%, transparent)); animation:rpBadge 0.8s cubic-bezier(.2,1.5,.4,1) 0.55s forwards; }
+  .rp-sub { margin-top:4px; font-family:"Zen Kaku Gothic New",sans-serif; font-weight:900; font-size:1.5rem; letter-spacing:0.32em; padding-left:0.32em;
+    color:color-mix(in srgb, var(--o2) 70%, #fff); opacity:0; transform:translateY(8px); animation:rpUp 0.5s ease 1.05s forwards; }
+  .rp-tap { position:absolute; bottom:calc(28px + env(safe-area-inset-bottom)); left:0; right:0; text-align:center; font-size:0.72rem; letter-spacing:0.2em; color:rgba(255,255,255,0.55);
+    opacity:0; animation:soBlink 1.6s ease 2.2s infinite; z-index:2; }
+  @keyframes rpOut { to { opacity:0; transform:scale(1.05); } }
+  @keyframes rpRays { to { opacity:1; } }
+  @keyframes rpSpin { to { transform:rotate(360deg); } }
+  @keyframes rpGlow { 0% { opacity:0; transform:scale(0.3); } 40% { opacity:1; } 100% { opacity:0.55; transform:scale(1); } }
+  @keyframes rpOpen { to { transform:none; opacity:1; } }
+  @keyframes rpOpenB { to { transform:scaleY(-1); opacity:1; } }
+  @keyframes rpBadge { 0% { opacity:0; transform:scale(0.2) rotate(-14deg); } 60% { opacity:1; transform:scale(1.15) rotate(3deg); } 100% { opacity:1; transform:none; } }
+  @keyframes rpRing { 0% { opacity:0; transform:scale(0.2); } 25% { opacity:1; } 100% { opacity:0; transform:scale(2.4); } }
+  @keyframes rpUp { to { opacity:1; transform:none; } }
+  @keyframes rpTwinkle { 0%, 100% { opacity:0.3; transform:scale(0.6); } 50% { opacity:1; transform:scale(1.2); } }
+  @keyframes rpRise { 0% { opacity:0; transform:translateY(0); } 15% { opacity:1; } 100% { opacity:0; transform:translateY(-70vh); } }
+  @media (prefers-reduced-motion: reduce) {
+    #rn-promo *, #rn-promo { animation-duration:0.01s !important; animation-delay:0s !important; animation-iteration-count:1 !important; }
+    .rp-dust { display:none; }
+  }
   `;
   document.head.appendChild(st);
 }
@@ -324,6 +371,79 @@ function rnChart(points, from) {
   const labels = points.map((p, i) => i > from && p.label ? `<text x="${pts[i][0].toFixed(1)}" y="${H - 6}" text-anchor="${i === points.length - 1 ? 'end' : 'middle'}" font-size="8.5" fill="rgba(255,255,255,0.6)">${escHtml(p.label)}</text>` : '').join('');
   return `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="rn-g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.7"/><stop offset="1" stop-color="var(--pc)"/></linearGradient></defs>
     ${grid}<path d="${old}" stroke="rgba(255,255,255,0.4)" stroke-width="1.8" fill="none" stroke-linejoin="round"/>${segs}${dots}${labels}</svg>`;
+}
+
+// ===== ランク昇格の演出（画面いっぱい）=====
+// 飾り（このサイト用に描いたもの）：右半分を描いて左右に反転。真ん中は金の台にランクの色の石
+const RP_ORN_HALF = `
+  <path d="M208 46 C240 44 280 34 318 24 C346 17 372 16 388 24 C398 30 396 42 386 44 C392 36 386 28 374 28 C350 28 330 38 300 46 C270 54 236 54 208 52 Z"/>
+  <path d="M222 34 C246 22 276 12 306 10 C322 9 334 12 340 18 C326 14 306 16 284 22 C262 28 244 34 226 40 Z" opacity="0.9"/>
+  <path d="M214 58 C246 60 280 66 312 64 C330 63 342 58 348 52 C346 64 332 72 310 74 C278 76 244 70 214 64 Z" opacity="0.85"/>
+  <path d="M262 36 C266 27 273 22 282 20 C278 27 273 34 267 40 Z"/>
+  <path d="M352 34 C357 44 354 55 345 61 C347 51 346 43 340 37 Z"/>
+  <path d="M300 66 C306 72 308 80 304 86 C302 79 298 73 292 70 Z" opacity="0.8"/>
+  <path d="M372 2 L374.2 7.8 L380 10 L374.2 12.2 L372 18 L369.8 12.2 L364 10 L369.8 7.8 Z" class="rp-spark"/>
+  <path d="M246 14 L247.4 17.6 L251 19 L247.4 20.4 L246 24 L244.6 20.4 L241 19 L244.6 17.6 Z" class="rp-spark"/>
+  <path d="M232 49 C268 47 300 37 334 27" fill="none" stroke="rgba(255,250,235,0.85)" stroke-width="1.1" stroke-linecap="round"/>`;
+// 飾りの色はバッジに合わせる（o: 上から下への金属の色、g: 真ん中の石、glow: 後ろの光）
+const RP_PAL = {
+  C: { o: ['#ffffff', '#dfe2e8', '#a2a8b3', '#5d626c'], g: ['#f2f4f8', '#7d838e'], glow: '#c9ced8' },
+  B: { o: ['#f6ffe6', '#c2e68a', '#76ad3e', '#3b691c'], g: ['#ecffd6', '#4f8a26'], glow: '#8fd14f' },
+  A: { o: ['#f4fcff', '#c6e7f7', '#84b8d6', '#41708f'], g: ['#e4f7ff', '#4f8fb8'], glow: '#7cc4ea' },
+  S: { o: ['#fff2e6', '#f1b993', '#c46e3e', '#6e3416'], g: ['#ffdcc0', '#9a4a22'], glow: '#e0874a' },
+  X: { o: ['#fffbe8', '#f6d77e', '#d39a2c', '#8a5a14'], g: ['#ead8ff', '#6a2fc0'], glow: '#e8b341' },
+  Ex: { o: ['#fcf8ff', '#dfcaf7', '#a67cd9', '#5c388c'], g: ['#f2e4ff', '#7a3fd0'], glow: '#b47cff' },
+  Legend: { o: ['#fffbe8', '#f6d77e', '#d39a2c', '#8a5a14'], g: ['#ffd6f2', '#8a2fb0'], glow: '#f0c24a' },
+};
+function rpOrnament(cls) {
+  const g = `rp-g-${cls}`, gem = `rp-gem-${cls}`;
+  return `<svg class="rp-orn ${cls}" viewBox="0 0 400 90" aria-hidden="true">
+    <defs>
+      <linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color:var(--o1)"/><stop offset="0.35" style="stop-color:var(--o2)"/><stop offset="0.7" style="stop-color:var(--o3)"/><stop offset="1" style="stop-color:var(--o4)"/></linearGradient>
+      <linearGradient id="${gem}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color:var(--g1)"/><stop offset="1" style="stop-color:var(--g2)"/></linearGradient>
+    </defs>
+    <g fill="url(#${g})">
+      <g>${RP_ORN_HALF}</g><g transform="translate(400 0) scale(-1 1)">${RP_ORN_HALF}</g>
+      <path d="M200 4 L222 45 L200 86 L178 45 Z"/>
+      <path d="M168 45 L174 38 L180 45 L174 52 Z"/><path d="M232 45 L226 38 L220 45 L226 52 Z"/>
+    </g>
+    <path d="M200 16 L212 45 L200 74 L188 45 Z" fill="url(#${gem})"/>
+    <path d="M200 16 L206 38 L200 45 L194 38 Z" fill="rgba(255,255,255,0.55)"/>
+  </svg>`;
+}
+// 昇格したランクを出して、タップか少し待つと閉じる（skip() が true なら出さない）
+function rnPromote(v, legendRank, skip) {
+  if (skip()) return Promise.resolve();
+  return new Promise(resolve => {
+    const legend = v.rank === 'Legend';
+    const el = document.createElement('div');
+    el.id = 'rn-promo';
+    const pal = RP_PAL[v.rank] || RP_PAL.X;
+    el.style.setProperty('--pc', pal.glow);
+    pal.o.forEach((c, k) => el.style.setProperty(`--o${k + 1}`, c));
+    pal.g.forEach((c, k) => el.style.setProperty(`--g${k + 1}`, c));
+    const dust = Array.from({ length: 26 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;animation-duration:${(3 + Math.random() * 3).toFixed(2)}s;animation-delay:${(0.4 + Math.random() * 3).toFixed(2)}s;transform:scale(${(0.6 + Math.random()).toFixed(2)})"></i>`).join('');
+    el.innerHTML = `<div class="rp-halo"></div><div class="rp-glow"></div><div class="rp-ring"></div><div class="rp-dust">${dust}</div>
+      <div class="rp-body">
+        ${rpOrnament('top')}
+        <div class="rp-badge"><img src="${rnBadge(v, legendRank)}" alt=""></div>
+        <div class="rp-sub">${escHtml(t(legend ? 'rn.legend_reach' : 'rn.promote'))}</div>
+        ${rpOrnament('bottom')}
+      </div>
+      <div class="rp-tap">${escHtml(t('rn.tap'))}</div>`;
+    document.body.appendChild(el);
+    let done = false;
+    const close = () => {
+      if (done) return; done = true;
+      el.classList.add('out');
+      setTimeout(() => { el.remove(); resolve(); }, 420);
+    };
+    // 出始めの誤タップで閉じないように、少し待ってから押せるように
+    setTimeout(() => { el.onclick = close; }, 700);
+    setTimeout(close, 4200);
+  });
 }
 
 function openRateModal(data, mode, from, onClose) {
@@ -443,6 +563,8 @@ function openRateModal(data, mode, from, onClose) {
         const cont = xs(s.before.rank) && xs(s.after.rank); // X・Ex・LEGEND どうしはレートの目盛りが続いている
         if (!cont) await countTo(s.before.rate, up ? 1000 : 0, 500); // C〜S は段の中で 0〜1000
         if (skipping) break;
+        if (up) await rnPromote(s.after, i === shown.length - 1 ? data.legend_rank : null, () => skipping); // 上がったときは画面いっぱいの昇格演出
+        if (skipping) break;
         setState(s.after, i === shown.length - 1 ? data.legend_rank : null);
         const badge = $('.rn-badge'); badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop');
         const burst = $('.rn-burst'); burst.classList.remove('go'); void burst.offsetWidth; if (up) burst.classList.add('go');
@@ -463,4 +585,5 @@ function openRateModal(data, mode, from, onClose) {
   })();
 }
 
-initRateNotice();
+// 管理の「演出」ページでは自動では出さない（ボタンで試す）
+if (!window.RN_NO_AUTO) initRateNotice();
