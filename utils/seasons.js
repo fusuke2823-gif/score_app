@@ -13,6 +13,8 @@ const LEGEND_MIN_RATE = 2000;
 const LEGEND_TOP_N = 10;
 // シーズンを締めたときの報酬：参加した人全員に最終ランクに応じたポイント、LEGEND には称号 I am LEGEND "2026秋"
 const SEASON_REWARD_POINTS = { Legend: 2000, Ex: 1200, X: 800, S: 600, A: 400, B: 250, C: 150 };
+// 2026冬からは締めたときに渡さず、ミッション（シーズン）から受け取る（utils/missions.js）。額と称号は締めたときに決めて season_states に残す
+const SEASON_MISSIONS_FROM = '2026-12';
 
 // ===== 1回ごとの決まり =====
 // 計算し直すのは今のシーズンだけ（終わったシーズンは締めた結果を記録から読む）。なので決まりは今のものだけを置く。
@@ -242,15 +244,17 @@ async function finalizeSeason(client, season) {
 }
 
 // 参加した人全員に最終ランクに応じたポイントを、LEGEND の人には称号を渡す（締めるときに1回だけ。seasons_done で二重にならない）
+// 2026冬からは渡さずに額と称号だけを記録し、本人がミッションから受け取る
 async function grantSeasonRewards(client, season) {
   const rows = (await client.query('SELECT user_id, final_rank FROM season_states WHERE season_key = $1 AND events > 0', [season.key])).rows;
   let titleId = null;
   // 称号の名前：I am LEGEND "2026秋"（シーズン名から「シーズン」を外す）
   const titleName = `I am LEGEND "${season.name.replace(/シーズン$/, '')}"`;
   const notices = [];
+  const viaMission = season.key >= SEASON_MISSIONS_FROM;
   for (const r of rows) {
     const pts = SEASON_REWARD_POINTS[r.final_rank] || 0;
-    if (pts > 0) {
+    if (pts > 0 && !viaMission) {
       await client.query('UPDATE users SET points = points + $2 WHERE id = $1', [r.user_id, pts]);
       await client.query('INSERT INTO point_history (user_id, amount, reason) VALUES ($1, $2, $3)', [r.user_id, pts, `${season.name}の報酬（最終ランク ${r.final_rank}）`]);
     }
@@ -263,11 +267,11 @@ async function grantSeasonRewards(client, season) {
           [titleName, `${season.name}をLEGEND（レート上位${LEGEND_TOP_N}人）で終えた`]
         )).rows[0].id;
       }
-      await client.query('INSERT INTO user_titles (user_id, title_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [r.user_id, titleId]);
+      if (!viaMission) await client.query('INSERT INTO user_titles (user_id, title_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [r.user_id, titleId]);
       title = titleName;
     }
     await client.query('UPDATE season_states SET reward_points = $3, reward_title = $4 WHERE season_key = $1 AND user_id = $2', [season.key, r.user_id, pts, title]);
-    notices.push({ user_id: r.user_id, rank: r.final_rank, points: pts, title });
+    notices.push({ user_id: r.user_id, rank: r.final_rank, points: pts, title, mission: viaMission });
   }
   await require('./notify').noticeSeason(client, season, notices);
 }
@@ -381,7 +385,7 @@ async function userProgress(client, userId, now = new Date()) {
       const pdef = FRAMES.find(f => f.season === prev.key);
       const pfr = won && pdef && (await client.query('SELECT name FROM frames WHERE css_class = $1', [pdef.cls])).rows[0];
       prevResult.winner = won;
-      prevResult.season_reward = ps.reward_points ? { points: ps.reward_points, title: ps.reward_title } : null;
+      prevResult.season_reward = ps.reward_points ? { points: ps.reward_points, title: ps.reward_title, mission: prev.key >= SEASON_MISSIONS_FROM } : null;
       prevResult.reward = pfr ? { css_class: pdef.cls, name: pfr.name } : null;
     }
   }
@@ -396,4 +400,4 @@ async function userProgress(client, userId, now = new Date()) {
 
 const seasonByKey = key => seasonsUntil(new Date('2100-01-01')).find(s => s.key === key) || null;
 
-module.exports = { SEASON_REWARD_POINTS, IN_SEASON, rateAbove, liveSeasonKey, userProgress, placesAfterEvents, seasonByKey, LEVELS, LEGEND_MIN_RATE, seasonsUntil, currentSeason, display, step, recomputeSeason, finalizeSeason, syncSeasons };
+module.exports = { SEASON_REWARD_POINTS, SEASON_MISSIONS_FROM, IN_SEASON, rateAbove, liveSeasonKey, userProgress, placesAfterEvents, seasonByKey, LEVELS, LEGEND_MIN_RATE, seasonsUntil, currentSeason, display, step, recomputeSeason, finalizeSeason, syncSeasons };

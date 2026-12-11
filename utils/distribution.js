@@ -1,22 +1,22 @@
 // 外部最終配布の配布量計算。試算（管理画面）と実際の配布で同じ計算を使う。
 //
-// 配布量 = ① 参加 + ② 総合順位 + ③ 総合スコア + ④ 属性順位（出した属性ごと） + ⑤ 属性スコア（出した属性ごと）
+// 配布量 = ① 総合順位 + ② 総合スコア + ③ 属性順位（出した属性ごと） + ④ 属性スコア（出した属性ごと）
+//   参加ボーナスはスコアアタック#107 からミッション（utils/missions.js）に移した（投稿・2属性・3属性で受け取る）
 //   順位ボーナス = 最大値 × (参加人数 - 順位) / (参加人数 - 1)   … 1位で満額、最下位で0（1人だけなら満額）
 //   スコアボーナス = 最大値 × 自分のpt / 1位のpt                 … スコアをpt換算した値の比
-// events.point_multiplier が 2 の回は ①〜⑤ の最大値を2倍にする（EX と同時開催でない回用）
+// events.point_multiplier が 2 の回は ①〜④ の最大値を2倍にする（EX と同時開催でない回用）
 // 共闘目標を達成した回は、届いた段階の額を「共闘目標ボーナス」として全員に一律で足す（ランキング画面に出している額のままなので倍率はかけない）
 // ユーザーに見せるのは各ボーナスの額だけで、pt換算の値そのものは出さない。
 const { ptForEventType } = require('../routes/rankUtils');
 const { getCoopStatus } = require('./coop');
 
 const DIST_BONUS_KEYS = {
-  participation: 'dist_bonus_participation',
   overall_rank: 'dist_bonus_overall_rank',
   overall_score: 'dist_bonus_overall_score',
   attr_rank: 'dist_bonus_attr_rank',
   attr_score: 'dist_bonus_attr_score',
 };
-const DIST_BONUS_DEFAULTS = { participation: 250, overall_rank: 250, overall_score: 150, attr_rank: 40, attr_score: 25 };
+const DIST_BONUS_DEFAULTS = { overall_rank: 250, overall_score: 150, attr_rank: 40, attr_score: 25 };
 
 async function getDistBonusSettings(db) {
   const r = await db.query('SELECT key, value FROM settings WHERE key = ANY($1)', [Object.values(DIST_BONUS_KEYS)]);
@@ -91,7 +91,6 @@ async function computeExternalDistribution(db, event) {
       };
     });
     const parts = {
-      participation: bonus.participation,
       overall_rank: Math.round(rankBonus(rank, n, bonus.overall_rank)),
       overall_score: Math.round(ptBonus(toPt(best), overallTopPt, bonus.overall_score)),
       attr_rank: attrs.reduce((s, a) => s + a.rank_bonus, 0),

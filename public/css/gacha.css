@@ -1004,7 +1004,9 @@ body.sg-vhs-on #special-gacha-screen { filter:saturate(0.55) hue-rotate(-12deg) 
   background:linear-gradient(#160c1e,#160c1e) padding-box, linear-gradient(135deg,#ff36d6,#ffd700) border-box;
 }
 .sg-ssr-tag { display:inline-block; font-size:0.68rem; font-weight:900; padding:2px 12px; border-radius:20px; background:linear-gradient(90deg,#ff36d6,#ffd700); color:#1a0a1a; margin-bottom:10px; }
-.sg-ssr-name { font-size:0.9rem; font-weight:700; margin-bottom:18px; }
+.sg-ssr-name { font-size:0.9rem; font-weight:700; margin-bottom:4px; }
+.sg-ssr-via { font-size:0.76rem; color:var(--text-muted); margin-bottom:16px; }
+.sg-defeat-btns { display:flex; justify-content:center; gap:10px; }
 
 
 @media(max-width:480px) {

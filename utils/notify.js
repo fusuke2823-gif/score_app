@@ -67,7 +67,7 @@ const TEXT = {
     score_ng: d => ({ title: 'スコアが承認されませんでした', body: `「${d.event}」${d.attribute}属性${d.note ? `：${d.note}` : ''}。内容を確かめて、もう一度投稿してください` }),
     result: d => ({ title: '結果が出ました', body: `「${d.event}」${d.rank}位（${d.participants}人中）。${num(d.points)}pt を受け取りました${d.rv ? `。ライバル${d.rv.n}人中${d.rv.w}人に勝ちました` : ''}` }),
     rival: d => ({ title: 'ライバルに抜かれました', body: `「${d.event}」で${d.rival}さんに抜かれました。受付が終わるまでに抜き返そう` }),
-    season: d => ({ title: `${d.season}が終わりました`, body: `最終ランク ${d.rank === 'Legend' ? 'LEGEND' : d.rank}。報酬 ${num(d.points)}pt${d.title ? `と称号「${d.title}」` : ''}を受け取りました` }),
+    season: d => ({ title: `${d.season}が終わりました`, body: `最終ランク ${d.rank === 'Legend' ? 'LEGEND' : d.rank}。報酬 ${num(d.points)}pt${d.title ? `と称号「${d.title}」` : ''}${d.mission ? 'はミッションから受け取れます' : 'を受け取りました'}` }),
   },
   zh: {
     test: () => ({ title: '測試通知', body: '通知已正確送達' }),
@@ -77,7 +77,7 @@ const TEXT = {
     score_ng: d => ({ title: '分數未通過審核', body: `「${zhName(d.event)}」${d.attribute}屬性${d.note ? `：${d.note}` : ''}。請確認內容後再次投稿` }),
     result: d => ({ title: '結果已公布', body: `「${zhName(d.event)}」第${d.rank}名（共${d.participants}人）。已獲得 ${num(d.points)}pt${d.rv ? `。贏過了${d.rv.n}位勁敵中的${d.rv.w}位` : ''}` }),
     rival: d => ({ title: '被勁敵超越了', body: `在「${zhName(d.event)}」被${d.rival}超越了。在截止前超越回去吧` }),
-    season: d => ({ title: `${zhSeason(d.season)}已結束`, body: `最終段位 ${d.rank === 'Legend' ? 'LEGEND' : d.rank}。已獲得獎勵 ${num(d.points)}pt${d.title ? `與稱號「${d.title}」` : ''}` }),
+    season: d => ({ title: `${zhSeason(d.season)}已結束`, body: `最終段位 ${d.rank === 'Legend' ? 'LEGEND' : d.rank}。${d.mission ? '可從任務領取' : '已獲得'}獎勵 ${num(d.points)}pt${d.title ? `與稱號「${d.title}」` : ''}` }),
   },
 };
 // 種類（設定の単位）と文面のキー
@@ -272,8 +272,8 @@ async function noticeRivalOvertake(client, before, scoreId) {
 
 // シーズンの終了と報酬（rows: [{ user_id, rank, points, title }]）
 async function noticeSeason(client, season, rows) {
-  await addNotices(client, rows.map(r => ({ user_id: r.user_id, kind: 'season', url: '/rate-ranking.html',
-    data: { season: season.name, rank: r.rank, points: r.points, title: r.title } })));
+  await addNotices(client, rows.map(r => ({ user_id: r.user_id, kind: 'season', url: r.mission ? '/index.html#missions' : '/rate-ranking.html',
+    data: { season: season.name, rank: r.rank, points: r.points, title: r.title, mission: r.mission } })));
 }
 
 module.exports = { TEXT, KINDS, vapidKeys, addNotices, flushPush, runNotifySchedule, noticeScoreReview, noticeResults, noticeSeason, rivalBefore, noticeRivalOvertake };

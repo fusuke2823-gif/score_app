@@ -112,6 +112,7 @@ app.use('/api/analytics', require('./routes/analytics'));
 app.use('/api/chat', require('./routes/chat'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/rivals', require('./routes/rivals'));
+app.use('/api/missions', require('./routes/missions'));
 
 // Google Client ID 公開
 app.get('/api/auth/google/client-id', (req, res) => {

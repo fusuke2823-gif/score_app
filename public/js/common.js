@@ -150,7 +150,7 @@ const _i18n = {
     'shop.owned':'所持済み','shop.equipped_badge':'装備中',
     'shop.no_titles':'購入できる称号がありません',
     'shop.no_frames':'購入できるフレームがありません',
-    'shop.frame_cond':'条件','shop.season_reward':'シーズン1位の報酬','so.season_reward':'シーズン報酬（最終ランク）','so.title_get':'称号「{0}」を獲得','shop.season_reward_cond':'{0}のレートランキングで1位になる','shop.season_reward_note':'シーズン終了後、1位の人だけが購入できます','shop.season_reward_won':'{0}で1位を達成','shop.frame_cond_all':'条件をすべて満たすと購入できます','shop.frame_cond_or':'or','shop.frame_locked':'条件未達成','shop.not_enough':'pt不足',
+    'shop.frame_cond':'条件','shop.season_reward':'シーズン1位の報酬','so.season_reward':'シーズン報酬（最終ランク）','so.title_get':'称号「{0}」を獲得','so.via_mission':'ミッションから受け取れます','shop.season_reward_cond':'{0}のレートランキングで1位になる','shop.season_reward_note':'シーズン終了後、1位の人だけが購入できます','shop.season_reward_won':'{0}で1位を達成','shop.frame_cond_all':'条件をすべて満たすと購入できます','shop.frame_cond_or':'or','shop.frame_locked':'条件未達成','shop.not_enough':'pt不足',
     'shop.frame_cond_rank1':'1位を{0}回','shop.frame_cond_rank':'{0}位以内に{1}回',
     'shop.frame_cond_attr1':'{0}属性で1位を{1}回','shop.frame_cond_attr':'{0}属性で{1}位以内に{2}回',
     'shop.frame_cond_kinds':'{0}種類の属性で{1}位以内','shop.frame_cond_joined':'ランキングに{0}回参加',
@@ -331,7 +331,7 @@ const _i18n = {
     'shop.owned':'已擁有','shop.equipped_badge':'裝備中',
     'shop.no_titles':'沒有可購買的稱號',
     'shop.no_frames':'沒有可購買的外框',
-    'shop.frame_cond':'條件','shop.season_reward':'賽季第1名獎勵','so.season_reward':'賽季獎勵（最終段位）','so.title_get':'獲得稱號「{0}」','shop.season_reward_cond':'在{0}評分排行榜獲得第1名','shop.season_reward_note':'賽季結束後僅第1名可購買','shop.season_reward_won':'於{0}獲得第1名','shop.frame_cond_all':'滿足所有條件即可購買','shop.frame_cond_or':'or','shop.frame_locked':'尚未達成條件','shop.not_enough':'點數不足',
+    'shop.frame_cond':'條件','shop.season_reward':'賽季第1名獎勵','so.season_reward':'賽季獎勵（最終段位）','so.title_get':'獲得稱號「{0}」','so.via_mission':'可從任務領取','shop.season_reward_cond':'在{0}評分排行榜獲得第1名','shop.season_reward_note':'賽季結束後僅第1名可購買','shop.season_reward_won':'於{0}獲得第1名','shop.frame_cond_all':'滿足所有條件即可購買','shop.frame_cond_or':'or','shop.frame_locked':'尚未達成條件','shop.not_enough':'點數不足',
     'shop.frame_cond_rank1':'獲得第1名{0}次','shop.frame_cond_rank':'進入前{0}名{1}次',
     'shop.frame_cond_attr1':'{0}屬性獲得第1名{1}次','shop.frame_cond_attr':'{0}屬性進入前{1}名{2}次',
     'shop.frame_cond_kinds':'{0}種屬性進入前{1}名','shop.frame_cond_joined':'參加排名{0}次',
@@ -1753,7 +1753,7 @@ function renderDistNoticeModal(idx) {
     <div id="rank-pts-detail-ext" style="display:none;margin-top:8px">
       <table class="rank-pts-table">
         ${b.multiplier > 1 ? `<tr class="sub"><td>この回はポイント${b.multiplier}倍</td><td></td></tr>` : ''}
-        <tr><td>参加ボーナス</td><td>+${b.parts.participation}pt</td></tr>
+        ${b.parts.participation ? `<tr><td>参加ボーナス</td><td>+${b.parts.participation}pt</td></tr>` : ""}
         <tr><td>総合順位ボーナス（${d.user_rank}位/${b.participants}人）</td><td>+${b.parts.overall_rank}pt</td></tr>
         <tr><td>総合スコアボーナス</td><td>+${b.parts.overall_score}pt</td></tr>
         <tr><td>属性順位ボーナス</td><td>+${b.parts.attr_rank}pt</td></tr>

@@ -415,10 +415,7 @@ router.post('/pull', async (req, res) => {
     // 前回発動しないまま残ったゲージ攻撃だけで倒せる場合は、ポイントを使わずに討伐として返す
     const leftoverDmg = (progress.pending_gauge || []).reduce((s, g) => s + g.base, 0);
     if (leftoverDmg > 0 && progress.current_hp - leftoverDmg <= 0) {
-      await client.query(
-        'INSERT INTO user_icons (user_id, icon_id) VALUES ($1,$2) ON CONFLICT (user_id, icon_id) DO NOTHING',
-        [req.user.id, enemy.ssr_icon_id]
-      );
+      // アイコンはここでは渡さず、ミッション（マンスリー）から受け取る（utils/missions.js）
       const updated = await client.query(
         `UPDATE user_special_gacha_progress SET current_hp=0, pending_gauge='[]'::jsonb, defeated_at=NOW()
          WHERE user_id=$1 AND enemy_id=$2 RETURNING *`,
@@ -453,10 +450,7 @@ router.post('/pull', async (req, res) => {
     let awardedIcon = null;
     if (hp <= 0) {
       defeated = true;
-      await client.query(
-        'INSERT INTO user_icons (user_id, icon_id) VALUES ($1,$2) ON CONFLICT (user_id, icon_id) DO NOTHING',
-        [req.user.id, enemy.ssr_icon_id]
-      );
+      // アイコンはここでは渡さず、ミッション（マンスリー）から受け取る（utils/missions.js）
       awardedIcon = { name: enemy.ssr_icon_name, image_url: enemy.ssr_icon_image_url };
     }
 
@@ -519,10 +513,7 @@ router.post('/gauge', async (req, res) => {
     const defeated = !alreadyDefeated && hp <= 0;
     let awardedIcon = null;
     if (defeated) {
-      await client.query(
-        'INSERT INTO user_icons (user_id, icon_id) VALUES ($1,$2) ON CONFLICT (user_id, icon_id) DO NOTHING',
-        [req.user.id, enemy.ssr_icon_id]
-      );
+      // アイコンはここでは渡さず、ミッション（マンスリー）から受け取る（utils/missions.js）
       awardedIcon = { name: enemy.ssr_icon_name, image_url: enemy.ssr_icon_image_url };
     }
     const updated = await client.query(

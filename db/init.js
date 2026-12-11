@@ -916,6 +916,21 @@ const initDB = async () => {
       CREATE INDEX IF NOT EXISTS rivals_rival_idx ON rivals (rival_id);
       -- ライバルの画面を最後に見た時刻（トップのボタンの赤い印：これより後に「抜かれた」が来ていたら出す）
       ALTER TABLE users ADD COLUMN IF NOT EXISTS rival_seen_at TIMESTAMPTZ;
+      -- ミッション（utils/missions.js）：受け取ったもの。達成したかはスコアなどから毎回求めるので、ここには受け取りだけを残す
+      CREATE TABLE IF NOT EXISTS mission_claims (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        mission_key VARCHAR(64) NOT NULL,
+        points INTEGER NOT NULL DEFAULT 0,
+        claimed_at TIMESTAMPTZ DEFAULT NOW(),
+        PRIMARY KEY (user_id, mission_key)
+      );
+      -- 新規登録ボーナスをミッションに移したとき（1回だけ）：それまでにいた人は登録のときに受け取っているので、受け取り済みにする
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM settings WHERE key = 'mission_reg_migrated') THEN
+          INSERT INTO mission_claims (user_id, mission_key, points) SELECT id, 'total:reg', 0 FROM users ON CONFLICT DO NOTHING;
+          INSERT INTO settings (key, value) VALUES ('mission_reg_migrated', '1');
+        END IF;
+      END $$;
     `);
 
     // フレームの種類（utils/frames.js）を frames テーブルにそろえる

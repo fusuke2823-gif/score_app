@@ -919,7 +919,7 @@ async function finishSgTurn(progress, defeated, awardedIcon) {
   if (defeated && sgMode === 'play') document.getElementById('sg-battle-log').innerHTML += '<br>遊びモードで討伐しました。「最初から」でもう一度遊べます';
   if (defeated && awardedIcon) {
     document.getElementById('sg-ssr-icon-img').src = awardedIcon.image_url;
-    document.getElementById('sg-ssr-name').textContent = `限定アイコン「${awardedIcon.name}」を獲得！`;
+    document.getElementById('sg-ssr-name').textContent = `限定アイコン「${awardedIcon.name}」`;
     const flip = document.getElementById('sg-ssr-flip');
     flip.classList.remove('flipped');
     document.getElementById('sg-defeat-overlay').classList.add('show');

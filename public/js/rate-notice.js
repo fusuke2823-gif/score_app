@@ -143,6 +143,7 @@ function playSeasonEnding(prev) {
         <div class="so-reward-k">${escHtml(t('so.season_reward'))}</div>
         <div class="se-sreward-pt">+${prev.season_reward.points.toLocaleString('ja-JP')}<small>pt</small></div>
         ${prev.season_reward.title ? `<div class="se-sreward-title">${escHtml(t('so.title_get', seasonLabel(prev.season_reward.title)))}</div>` : ''}
+        ${prev.season_reward.mission ? `<div class="se-sreward-via">${escHtml(t('so.via_mission'))}</div>` : ''}
       </div>` : ''}
       ${prev.winner && prev.reward ? `<div class="so-reward se-reward">
         <div class="so-reward-k">${escHtml(t('so.reward_unlocked')).replace('\n', '<br>')}</div>
@@ -270,6 +271,7 @@ function rnStyle() {
   .se-sreward-pt { font-family:"Orbitron",sans-serif; font-weight:900; font-size:1.6rem; color:#ffd24a; text-shadow:0 0 14px rgba(255,210,74,0.6); }
   .se-sreward-pt small { font-size:0.8rem; margin-left:2px; }
   .se-sreward-title { margin-top:4px; font-size:0.8rem; font-weight:bold; color:#fff; }
+  .se-sreward-via { margin-top:4px; font-size:0.72rem; color:rgba(255,255,255,0.7); }
   #season-open.skip .se-sreward { animation-delay:0s !important; animation-duration:0.01s !important; }
   #season-open.end .so-tap { animation-delay:3.4s; }
   #season-open.skip .se-result, #season-open.skip .se-badge img, #season-open.skip .se-reward { animation-delay:0s !important; animation-duration:0.01s !important; }

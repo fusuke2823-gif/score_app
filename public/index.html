@@ -24,7 +24,6 @@
 <style>
 /* ===== トップの見た目 ===== */
 .top-head { position:relative; padding:6px 0 4px; }
-.top-head .top-eyebrow, .top-head .top-title { padding-right:44px; }
 .top-eyebrow { font-family:"Orbitron",sans-serif; font-weight:800; font-size:0.62rem; letter-spacing:0.28em; color:var(--accent); text-shadow:0 0 10px rgba(255,77,101,0.6); }
 .top-title { margin:4px 0 0; font-family:"Zen Kaku Gothic New", sans-serif; font-size:1.65rem; font-weight:900; line-height:1.25; letter-spacing:0.02em;
   background:linear-gradient(180deg,#fff 30%,#c9c9e6); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 2px 10px rgba(0,0,0,0.6)); }
@@ -137,6 +136,67 @@
 .top-act-mark { position:absolute; top:2px; right:2px; width:12px; height:12px; border-radius:50%; background:#ff4d65; box-shadow:0 0 0 2px #0b1626, 0 0 8px rgba(255,77,101,0.9); }
 #filter-bar { animation:topFade 0.3s ease 0.3s both; }
 
+/* 右上：お知らせ（小さく）と書類のボタン */
+.top-head .top-eyebrow, .top-head .top-title { padding-right:84px; }
+.top-corner { position:absolute; top:0; right:0; display:flex; gap:6px; }
+.top-mini { width:36px; height:36px; border-radius:6px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-muted); display:flex; align-items:center; justify-content:center; }
+.top-mini:hover { color:var(--text-primary); border-color:var(--border-light); text-decoration:none; }
+/* 丸いボタンの受け取れる数 */
+.top-act-n { position:absolute; top:-2px; right:-4px; min-width:20px; height:20px; padding:0 5px; box-sizing:border-box; border-radius:99px; background:var(--accent-grad); color:#fff;
+  font-family:"Orbitron",sans-serif; font-size:0.64rem; font-weight:800; line-height:20px; text-align:center; text-shadow:none; box-shadow:0 0 0 2px #0b1626, 0 0 10px rgba(255,77,101,0.8); }
+.top-act-n[hidden] { display:none; }
+
+/* ===== ミッション ===== */
+.ms-box { max-width:460px; }
+.ms-box:has(.ms-pop) { min-height:400px; }
+.ms-tabs { padding:8px 20px 4px; }
+.ms-tabs .pill-tabs { display:flex; }
+.ms-tabs .pill-tabs > button { flex:1; position:relative; padding-left:6px; padding-right:6px; }
+.ms-tabs .pill-tabs > button .ms-dot { position:absolute; top:1px; right:2px; width:7px; height:7px; border-radius:50%; background:#ff4d65; box-shadow:0 0 6px rgba(255,77,101,0.9); }
+.ms-tabs .pill-tabs > button.active .ms-dot { background:#fff; }
+.ms-reset { display:flex; align-items:center; gap:5px; font-size:0.72rem; color:var(--text-muted); margin:10px 2px 8px; }
+.ms-list { display:flex; flex-direction:column; gap:10px; }
+.ms-empty { padding:28px 0; text-align:center; font-size:0.84rem; color:var(--text-muted); }
+/* チケットの形：右の報酬との間に切り取り線、上下に本当の穴（後ろが透ける） */
+.ms-row { --sw:84px; position:relative; display:flex; border-radius:10px; background:linear-gradient(110deg, rgba(26,23,52,0.9), rgba(14,12,32,0.85)); border:1px solid rgba(255,255,255,0.1);
+  --cut:radial-gradient(circle at calc(100% - var(--sw)) 0, transparent 7px, #000 7.5px), radial-gradient(circle at calc(100% - var(--sw)) 100%, transparent 7px, #000 7.5px);
+  -webkit-mask:var(--cut); -webkit-mask-composite:source-in; mask:var(--cut); mask-composite:intersect; }
+.ms-row.ready { border-color:rgba(255,107,128,0.55); }
+.ms-main { flex:1; min-width:0; padding:11px 12px; }
+.ms-prog { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.ms-tag { flex-shrink:0; font-family:"Orbitron",sans-serif; font-weight:800; font-size:0.56rem; letter-spacing:0.18em; color:#ff6b80; }
+.ms-bar { flex:1; height:5px; border-radius:99px; background:rgba(255,255,255,0.08); overflow:hidden; }
+.ms-bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg, #a03070, #ff4d65); }
+.ms-num { font-family:"Orbitron",sans-serif; font-size:0.66rem; color:var(--text-secondary); white-space:nowrap; }
+.ms-name { font-size:0.88rem; font-weight:bold; line-height:1.35; word-break:auto-phrase; text-wrap:pretty; }
+.ms-side { flex-shrink:0; width:var(--sw); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:0; border:none; border-left:1.5px dashed rgba(255,255,255,0.18);
+  background:transparent; color:inherit; font:inherit; cursor:default; }
+.ms-row.ready .ms-side { cursor:pointer; background:linear-gradient(180deg, rgba(255,77,101,0.25), rgba(160,48,112,0.25)); animation:msGlow 1.6s ease-in-out infinite; }
+.ms-k { font-family:"Orbitron",sans-serif; font-size:0.56rem; letter-spacing:0.1em; color:var(--text-muted); }
+.ms-row.ready .ms-k { font-family:inherit; color:#fff; font-weight:900; letter-spacing:0.04em; font-size:0.68rem; }
+.ms-rw { display:inline-flex; align-items:center; gap:4px; font-family:"Orbitron",sans-serif; font-size:0.72rem; font-weight:700; color:#fff; white-space:nowrap; }
+.ms-rw i { width:16px; height:16px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-style:normal; font-size:0.48rem; font-weight:900; color:#06202c; background:rgba(94,226,255,0.9); }
+.ms-rw-sub { font-size:0.6rem; font-weight:bold; color:#ffd76a; margin-top:-2px; }
+.ms-rw.item { flex-direction:column; gap:2px; max-width:100%; box-sizing:border-box; padding:0 6px; font-family:inherit; font-size:0.64rem; line-height:1.25; text-align:center; white-space:normal; color:#ffd76a; }
+.ms-rw.item svg { flex-shrink:0; }
+.ms-row.has-item .ms-side { cursor:pointer; }
+.ms-row.has-item:not(.ready) .ms-k { font-family:inherit; letter-spacing:0.04em; font-size:0.62rem; text-decoration:underline; text-underline-offset:2px; }
+/* 称号・フレームの詳しい中身（ミッションの画面の上に小さく） */
+.ms-pop { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(6,5,18,0.6); animation:flFade 0.15s ease-out; }
+.ms-pop-card { width:100%; max-width:320px; padding:18px 18px 16px; border-radius:14px; text-align:center; background:linear-gradient(180deg, rgba(255,77,101,0.14), rgba(255,77,101,0) 70px), var(--bg-modal);
+  border:1px solid rgba(255,255,255,0.14); box-shadow:0 16px 40px -8px rgba(0,0,0,0.8); animation:flPop 0.18s ease-out; }
+.ms-pop-kind { display:flex; justify-content:center; align-items:center; gap:5px; font-size:0.72rem; font-weight:bold; color:#ffd76a; margin-bottom:10px; }
+.ms-pop-name { font-size:0.82rem; color:var(--text-secondary); }
+.ms-pop-title { display:inline-block; margin:2px 0 4px; padding:6px 16px; border-radius:99px; font-weight:900; font-size:1rem; color:#fff; background:rgba(255,255,255,0.06); border:1px solid rgba(255,215,106,0.5); box-shadow:0 0 12px -2px rgba(255,215,106,0.5); }
+.ms-pop-card .frame-sample { margin:12px 6px 8px; text-align:left; }
+.ms-pop-icon { display:block; width:88px; height:88px; margin:10px auto 2px; border-radius:14px; object-fit:cover; border:1px solid rgba(255,215,106,0.55); box-shadow:0 0 16px -2px rgba(255,215,106,0.55); }
+.ms-pop-note { font-size:0.76rem; color:var(--text-muted); margin-top:8px; }
+.ms-pop-got { font-size:0.84rem; font-weight:900; color:#ff8a9a; margin-top:8px; }
+.ms-pop-btns { display:flex; justify-content:center; gap:8px; margin-top:14px; }
+@keyframes msGlow { 50% { box-shadow:inset 0 0 16px rgba(255,77,101,0.55); } }
+@media (prefers-reduced-motion: reduce) { .ms-row.ready .ms-side { animation:none; } }
+@media (max-width:640px) { .ms-box { max-height:88vh; } }
+
 /* カード：斜め下からすべり込み、光が一度なでる。敵画像は少し遅れて現れる */
 @keyframes evIn { from { opacity:0; transform:translate(-14px, 18px) scale(0.97); } to { opacity:1; transform:none; } }
 @keyframes evSweep { from { transform:translateX(-120%) skewX(-18deg); } to { transform:translateX(320%) skewX(-18deg); } }
@@ -204,8 +264,10 @@
       <span><span data-i18n="index.credit">制作:</span><a id="top-credit" class="top-credit" target="_blank" rel="noopener noreferrer">つんつく</a></span>
     </div>
 
-    <!-- ドキュメントメニュー -->
-    <div style="position:absolute;top:0;right:0">
+    <!-- お知らせ（小さく）とドキュメントメニュー -->
+    <div class="top-corner">
+      <a href="/announcements.html" class="top-mini" title="お知らせ" data-i18n-title="nav.announcements" aria-label="お知らせ"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6v4l2 .5V13a1 1 0 0 0 1 1h1v-3.2"/><path d="M2 6l9-3v10l-9-3V6z"/><path d="M11 5.5c1.2.6 2 1.6 2 2.5s-.8 1.9-2 2.5"/></svg></a>
+      <div style="position:relative">
       <button id="doc-btn" onclick="toggleDocMenu(event)" style="width:36px;height:36px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0" title="利用規約・プライバシーポリシー" data-i18n-title="top.docs">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -227,12 +289,13 @@
         <a href="/terms.html" style="display:block;padding:8px 12px;border-radius:5px;font-size:0.85rem;color:var(--text-primary);text-decoration:none" onmouseover="this.style.background='var(--bg-card2)'" onmouseout="this.style.background=''" data-i18n="doc.terms">利用規約</a>
         <a href="/privacy.html" style="display:block;padding:8px 12px;border-radius:5px;font-size:0.85rem;color:var(--text-primary);text-decoration:none" onmouseover="this.style.background='var(--bg-card2)'" onmouseout="this.style.background=''" data-i18n="doc.privacy">プライバシーポリシー</a>
       </div>
+      </div>
     </div>
   </div>
   <div id="alert"></div>
 
   <div class="top-actions">
-    <a href="/announcements.html" class="top-act"><span class="top-act-ico"><svg width="27" height="27" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6v4l2 .5V13a1 1 0 0 0 1 1h1v-3.2"/><path d="M2 6l9-3v10l-9-3V6z"/><path d="M11 5.5c1.2.6 2 1.6 2 2.5s-.8 1.9-2 2.5"/></svg></span><span data-i18n="nav.announcements">お知らせ</span></a>
+    <a href="#missions" onclick="openMissions(event)" class="top-act" id="top-mission"><span class="top-act-ico"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="M8.5 10l1.5 1.5 3-3M8.5 16l1.5 1.5 3-3"/><path d="M15 10.5h1M15 16.5h1"/></svg><b class="top-act-n" id="ms-n" hidden></b></span><span>ミッション</span></a>
     <a href="#" onclick="openMyHistory(event)" class="top-act"><span class="top-act-ico"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/><path d="M16 6h4v4"/></svg></span><span data-i18n="top.history">戦績グラフ</span></a>
     <a href="/rate-ranking.html" class="top-act"><span class="top-act-ico"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 14v3M8.5 20.5h7L15 17H9z"/></svg></span><span data-i18n="rate.th_rate">レート</span></a>
     <a href="/ranking.html?rival=1" class="top-act" id="top-rival"><span class="top-act-ico"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="8" r="3"/><circle cx="16.5" cy="8" r="3"/><path d="M2.5 19c0-3 2.2-5 5-5 1.3 0 2.4.4 3.2 1.1M21.5 19c0-3-2.2-5-5-5-1.3 0-2.4.4-3.2 1.1"/><path d="M12 13.2l-1.3 2.6h2.6L12 18.4" stroke-width="1.4"/></svg></span><span>ライバル</span></a>
@@ -241,6 +304,22 @@
   <div id="filter-bar" style="display:none;align-items:center;gap:8px;margin-bottom:14px">
     <button type="button" id="filter-open-btn" class="fl-btn" onclick="openFilterModal()"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="filter.title">フィルター</span></button>
     <button type="button" id="filter-reset-btn" class="fl-clear" hidden onclick="resetFilters()"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><span data-i18n="filter.reset">リセット</span></button>
+  </div>
+
+  <!-- ミッション（トップに重ねる） -->
+  <div id="ms-modal" class="fl-modal" hidden onclick="if(event.target===this)closeMissions()">
+    <div class="fl-box ms-box" role="dialog" aria-modal="true" aria-labelledby="ms-title">
+      <div class="fl-head">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="M8.5 10l1.5 1.5 3-3M8.5 16l1.5 1.5 3-3"/></svg>
+        <span id="ms-title">ミッション</span>
+        <button type="button" class="fl-x" onclick="closeMissions()" aria-label="close"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="ms-tabs"><div class="pill-tabs pill-sm" id="ms-tabs"></div></div>
+      <div class="fl-body" id="ms-body"></div>
+      <div class="fl-foot">
+        <button type="button" class="btn btn-primary" id="ms-all" onclick="msClaim({ all: true })">まとめて受け取る</button>
+      </div>
+    </div>
   </div>
 
   <div id="filter-modal" class="fl-modal" hidden onclick="if(event.target===this)closeFilterModal()">
@@ -277,7 +356,11 @@
       <!-- 一番上の項目の番号が、タイトル下に出るバージョンになる（更新したら上に足す） -->
       <div id="version-list" hidden>
         <div style="padding:12px 0;border-bottom:1px solid var(--border)">
-          <div style="font-weight:bold;font-size:0.95rem;color:var(--accent);margin-bottom:4px">ver 3.04.05</div>
+          <div style="font-weight:bold;font-size:0.95rem;color:var(--accent);margin-bottom:4px">ver 3.05.00</div>
+          <div style="font-size:0.85rem;color:var(--text)">・ミッションの追加（TOPのボタンから。イベント・マンスリー・シーズン・累計）<br>・最終配布の参加ボーナスをイベントのミッションに移動（スコアアタック#107から。投稿・2属性・3属性で受け取り）<br>・討伐ガチャの限定アイコンをマンスリーのミッションから受け取る形に<br>・シーズン終了時のランク報酬をシーズンのミッションから受け取る形に（2026冬シーズンから）<br>・新規登録ボーナスを累計のミッションから受け取る形に<br>・TOPのお知らせのボタンを右上に移動<br>・パスワードの条件を変更（8文字以上・英字と数字の両方・IDと別。今のパスワードはそのまま使えます）</div>
+        </div>
+        <div style="padding:12px 0;border-bottom:1px solid var(--border)">
+          <div style="font-weight:bold;font-size:0.95rem;margin-bottom:4px">ver 3.04.05</div>
           <div style="font-size:0.85rem;color:var(--text)">・レートの上がり方を調整（シーズンの前半で上がりきらず、少しずつ上がるように。スコアの差がレートの差に出やすく）<br>・レートランキングに「情報OFF」と自分の行へ移動するボタンを追加<br>・レートランキングのランクの絞り込みをバッジのアイコンに</div>
         </div>
         <div style="padding:12px 0;border-bottom:1px solid var(--border)">
@@ -845,6 +928,98 @@ function filterEvents() {
     if (r && r.alert) document.querySelector('#top-rival .top-act-ico').insertAdjacentHTML('beforeend', '<i class="top-act-mark"></i>');
   } catch {}
 })();
+
+// ===== ミッション（中身はサーバーから：utils/missions.js） =====
+// 受け取ったものはサーバーが一覧から外す。達成したか（done）もサーバーが決める（すべての回に参加は、シーズンを締めるまで受け取れない）
+const MS_TABS = [['event', 'イベント', '開催中の回の受付終了まで'], ['monthly', 'マンスリー', '討伐ガチャの敵が替わるまで'], ['season', 'シーズン', 'シーズンの終わりまで'], ['total', '累計', '']];
+const MS = { event: [], monthly: [], season: [], total: [] };
+let msTab = 'event';
+const msReady = m => !!m.done;
+const msItemIco = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>';
+const MS_ITEM = { title: '称号', frame: 'フレーム', icon: 'アイコン' };
+function msReward(rw) {
+  if (rw.pt) return `<span class="ms-rw"><i>pt</i>${rw.pt.toLocaleString()}</span>${rw.title ? '<span class="ms-rw-sub">＋称号</span>' : ''}`;
+  return `<span class="ms-rw item">${msItemIco}${MS_ITEM[rw.item]}</span>`;
+}
+function renderMissions() {
+  const n = Object.values(MS).flat().filter(msReady).length;
+  const badge = document.getElementById('ms-n');
+  badge.hidden = !n; badge.textContent = n;
+  document.getElementById('ms-tabs').innerHTML = MS_TABS.map(([k, label]) =>
+    `<button type="button" class="${k === msTab ? 'active' : ''}" onclick="msTab='${k}';renderMissions()">${label}${MS[k].some(msReady) ? '<i class="ms-dot"></i>' : ''}</button>`).join('');
+  const [, , note] = MS_TABS.find(x => x[0] === msTab);
+  const list = [...MS[msTab]].sort((a, b) => msReady(b) - msReady(a));
+  document.getElementById('ms-body').innerHTML = `
+    ${note ? `<div class="ms-reset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${note}</div>` : '<div class="ms-reset"></div>'}
+    <div class="ms-list">${list.map(m => {
+      const ready = msReady(m);
+      const item = !!m.rw.item;
+      // 受け取れる時は受け取り、称号・アイコンはそれ以外の時も押すと詳しく出す
+      const act = ready ? `onclick="msClaim({ key: '${m.id}' })"` : item ? `onclick="msDetail('${m.id}')"` : 'disabled';
+      const k = ready ? '受け取る' : item ? '詳しく' : m.wait ? 'シーズン後' : 'REWARD';
+      return `<div class="ms-row${ready ? ' ready' : ''}${item ? ' has-item' : ''}">
+        <div class="ms-main">
+          <div class="ms-prog"><span class="ms-tag">MISSION</span><span class="ms-bar"><i style="width:${Math.min(100, m.cur / m.max * 100)}%"></i></span><span class="ms-num">${Math.min(m.cur, m.max)} / ${m.max}</span></div>
+          <div class="ms-name">${escHtml(m.name)}</div>
+        </div>
+        <button type="button" class="ms-side" ${act}>${msReward(m.rw)}<span class="ms-k">${k}</span></button>
+      </div>`;
+    }).join('') || '<div class="ms-empty">今はミッションがありません</div>'}</div>`;
+  const allBtn = document.getElementById('ms-all');
+  allBtn.disabled = !n;
+  allBtn.textContent = n ? `まとめて受け取る（${n}）` : '受け取れる報酬はありません';
+}
+// 称号・フレーム・アイコンの詳しい中身（受け取った直後は「受け取りました」として出す）
+function msShowItem(rw, stateHtml, equip) {
+  const me = getUser();
+  const look = rw.item === 'frame' ? frameSampleHtml(rw.cls, me?.username)
+    : rw.item === 'icon' ? `<img class="ms-pop-icon" src="${escHtml(thumbUrl(rw.image_url))}" alt="">`
+    : `<div class="ms-pop-title">${escHtml(rw.name)}</div>`;
+  const box = document.querySelector('#ms-modal .ms-box');
+  box.querySelector('.ms-pop')?.remove();
+  box.insertAdjacentHTML('beforeend', `<div class="ms-pop" onclick="if(event.target===this)this.remove()"><div class="ms-pop-card">
+    <div class="ms-pop-kind">${msItemIco}${MS_ITEM[rw.item]}</div>
+    ${rw.item !== 'title' ? `<div class="ms-pop-name">${escHtml(rw.name)}</div>` : ''}${look}${stateHtml}
+    <div class="ms-pop-btns">${equip ? `<a class="btn btn-secondary btn-sm" href="/shop.html?tab=equip">装備へ</a>` : ''}<button type="button" class="btn btn-primary btn-sm" onclick="this.closest('.ms-pop').remove()">閉じる</button></div>
+  </div></div>`);
+}
+function msDetail(id) {
+  const m = Object.values(MS).flat().find(x => x.id === id);
+  if (m?.rw.item) msShowItem(m.rw, `<div class="ms-pop-note">「${escHtml(m.name)}」で手に入ります</div>`, false);
+}
+async function loadMissions() {
+  if (!getUser()) return;
+  try {
+    const d = await apiFetch('/missions');
+    for (const k in MS) MS[k] = (d[k] || []).map(m => ({ id: m.key, name: m.name, cur: m.cur, max: m.max, rw: m.rw, done: m.done, wait: m.wait }));
+  } catch { for (const k in MS) MS[k] = []; }
+  renderMissions();
+}
+// { key } で1つ、{ all: true } でまとめて
+async function msClaim(body) {
+  try {
+    const r = await apiFetch('/missions/claim', { method: 'POST', body: JSON.stringify(body) });
+    if (r.points) showToast(`${r.points.toLocaleString()}pt を受け取りました`);
+    if (typeof _nmLoadedAt !== 'undefined') _nmLoadedAt = 0; // メニューのpt を読み直す
+    await loadMissions();
+    if (r.items?.length) msShowItem(r.items[0], `<div class="ms-pop-got">受け取りました${r.items.length > 1 ? `（ほか${r.items.length - 1}件）` : ''}</div>`, true);
+  } catch (err) { showToast(err.message, 'error'); await loadMissions(); }
+}
+function openMissions(e) {
+  e?.preventDefault();
+  if (!getUser()) { location.href = '/login.html'; return; }
+  const first = MS_TABS.find(([k]) => MS[k].some(msReady));
+  if (first) msTab = first[0];
+  renderMissions();
+  document.getElementById('ms-modal').hidden = false;
+}
+function closeMissions() {
+  document.getElementById('ms-modal').hidden = true;
+  if (location.hash === '#missions') history.replaceState(null, '', location.pathname + location.search);
+}
+renderMissions();
+loadMissions();
+if (location.hash === '#missions') openMissions();
 
 function openMyHistory(e) {
   e.preventDefault();

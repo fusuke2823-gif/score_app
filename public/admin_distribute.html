@@ -131,13 +131,13 @@
     <div class="card" style="margin-bottom:20px">
       <div class="section-title" style="margin:0 0 4px">配布ボーナス設定</div>
       <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;line-height:1.7">
-        配布量 ＝ 参加 ＋ 総合順位 ＋ 総合スコア ＋ 属性順位 ＋ 属性スコア（属性は投稿した属性ごとに加算）<br>
+        配布量 ＝ 総合順位 ＋ 総合スコア ＋ 属性順位 ＋ 属性スコア（属性は投稿した属性ごとに加算）<br>
+        参加ボーナスはミッションに移しました（投稿200・2属性150・3属性150pt）<br>
         順位ボーナス ＝ 最大値 ×（参加人数 − 順位）÷（参加人数 − 1）… 1位で満額、最下位で0<br>
         スコアボーナス ＝ 最大値 × 自分のpt換算値 ÷ 1位のpt換算値
       </p>
       <div id="bonus-alert" style="margin-bottom:12px"></div>
       <div class="enemy-form-grid">
-        <div class="form-group"><label class="form-label">参加ボーナス</label><input class="form-input" type="number" id="bonus-participation" min="0"></div>
         <div class="form-group"><label class="form-label">総合順位ボーナス（最大）</label><input class="form-input" type="number" id="bonus-overall_rank" min="0"></div>
         <div class="form-group"><label class="form-label">総合スコアボーナス（最大）</label><input class="form-input" type="number" id="bonus-overall_score" min="0"></div>
         <div class="form-group"><label class="form-label">属性順位ボーナス（1属性あたり最大）</label><input class="form-input" type="number" id="bonus-attr_rank" min="0"></div>
@@ -234,7 +234,7 @@ async function grantPoints() {
 }
 
 // ===== 配布ボーナス設定 =====
-const DIST_BONUS_FIELDS = ['participation', 'overall_rank', 'overall_score', 'attr_rank', 'attr_score'];
+const DIST_BONUS_FIELDS = ['overall_rank', 'overall_score', 'attr_rank', 'attr_score'];
 async function loadDistBonus() {
   try {
     const b = await apiFetch('/admin/settings/distribution-bonus');
@@ -339,12 +339,11 @@ async function previewDistribution(id) {
         ／ 共闘目標 ${p.coop ? `達成率 ${p.coop.progress.toFixed(1)}%（全員に＋${p.coop.bonus}pt）` : 'なし'}</div>
       <div style="overflow-x:auto;max-height:420px;overflow-y:auto">
         <table class="table dist-preview-table">
-          <thead><tr><th>順位</th><th>ユーザー</th><th>参加</th><th>総合順位</th><th>総合スコア</th><th>属性順位</th><th>属性スコア</th><th>共闘目標</th><th>合計</th><th>属性</th></tr></thead>
+          <thead><tr><th>順位</th><th>ユーザー</th><th>総合順位</th><th>総合スコア</th><th>属性順位</th><th>属性スコア</th><th>共闘目標</th><th>合計</th><th>属性</th></tr></thead>
           <tbody>${p.rows.map(r => `
             <tr>
               <td>${r.rank}</td>
               <td>${escHtml(r.username)}</td>
-              <td>${r.parts.participation}</td>
               <td>${r.parts.overall_rank}</td>
               <td>${r.parts.overall_score}</td>
               <td>${r.parts.attr_rank}</td>
