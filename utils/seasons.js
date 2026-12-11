@@ -1,6 +1,6 @@
 // レートのシーズン制。シーズンごとにランクとレートを決め直し、その回の成績と今のレートの差を足していく。
 //   水準 L：レートの中身（線形変換 pt と同じ目盛り。画面には出さず、ランクとレートに直して出す）
-//   1回ごとに L += k ×（その回の pt − L）。ただし上がるのは +up 付近から対数で頭打ち・下がるのは −down まで（そのシーズン初参加の回は +firstUp 付近から。EX の回は下がらない）。X 未満のあいだは +slowUp まで（その回が X 水準なら +up まで）
+//   1回ごとに L += k ×（その回の pt − L）。上がり方・下がり方・休んだ回の決まりは RULES
 //   シーズンの最初は前のシーズンの最後のランクから決め、シーズン中はそのランクの0より下がらない
 //   数えるのは最終配布（外部）が済んだ回。各回は受付開始日でシーズンに振り分ける（区切りは2週間ごとの回の始まりの日）
 const { ptForEventType, rateForXPt } = require('../routes/rankUtils');
@@ -14,18 +14,27 @@ const LEGEND_TOP_N = 10;
 // シーズンを締めたときの報酬：参加した人全員に最終ランクに応じたポイント、LEGEND には称号 I am LEGEND "2026秋"
 const SEASON_REWARD_POINTS = { Legend: 2000, Ex: 1200, X: 800, S: 600, A: 400, B: 250, C: 150 };
 
-// firstUp：そのシーズンで初めて参加した回だけの上限（みんなが同じ上限で並ばないように）
-// EX は中位以下の成績がばらつくので、EX の回では下がらない（上がるだけ）。EX・遭遇戦の換算は通常との順位の割合に合わせたもの（rankUtils）。
-// k は 0.5：1シーズン（10回）でレート2000以上が16〜20人ほど（倍率を入れた本番の公開ランキングで試算）
-// down / seraphDown：通常・遭遇戦の回の下がり幅の上限（#8 より前の回だけ。遭遇戦は上位の点数が詰まっていて下がりやすいので半分）
-// newDown：セラフ遭遇戦演習#8（10/30 開始）の回からの下がり幅の上限。Xレート1500以上で通常 −50（水準200）、遭遇戦 −25（水準100）。EX は下がらない。
-// downK：#8 からの下がるときだけの重み（上がるときは k のまま）。遭遇戦は上位の点数が詰まっていて少しの差で大きく下がるので 0.075
-// absentDown：#8 からの休んだ回の下げ。Xレート1500以上で通常 −50（水準200）、遭遇戦 −25（水準100）。EX は休んでも下がらない。
-//   参加して下がるときの上限と休みを同じにして、振るわなかった人が休んだ人より下がらないように。それより前の回はさかのぼらない
-// 休んだ回：シーズン初参加のあとに通常・遭遇戦を休むと、Xレート1500以上の人はその種類の absentDown だけ下がる（1500より下には下げない）
-// 苦手な回を休んで高いレートを守れないようにする。セラフ遭遇戦演習#8（10/30 開始）の回から数える（それより前の回はさかのぼらない）
-const ABSENT_DOWN_FROM = new Date('2026-10-30T00:00:00+09:00');
-const REGULAR_PARAMS = { k: 0.5, up: 1000, firstUp: 1500, down: 400, seraphDown: 200, newDown: { score_attack: 200, seraph: 100 }, downK: { seraph: 0.075 }, absentDown: { score_attack: 200, seraph: 100 }, slowUp: 200 };
+// ===== 1回ごとの決まり =====
+// 計算し直すのは今のシーズンだけ（終わったシーズンは締めた結果を記録から読む）。なので決まりは今のものだけを置く。
+// 前の決まり（2026秋の上限が大きかったころ・#8 で下がり方を変える前）は git の履歴にある。シーズンの途中で変えるときは、
+// 通知やランキングの値が計算し直しで変わるので、変える前に影響を試算すること
+//
+// k：その回の成績と今の差のうち、どれだけ動かす
+// up / firstUp / slowUp：上がる量の目安（ふつうの回 / そのシーズンで初めて参加した回 / X 未満でその回も X 未満のとき）。
+//   壁にはせず、目安を超えた分だけ減衰をかける（下の grow）
+// down：下がる量の上限（種類ごと）。EX の回は下がらない（中位以下の成績がばらつくので、上がるだけ）
+// downK：下がるときだけの重み（ないときは k）。遭遇戦は上位の点数が詰まっていて少しの差で大きく下がるので 0.075
+// absentDown：シーズン初参加のあとに休んだ回の下げ（Xレート1500以上の人だけ、1500より下には下げない。EX は休んでも下がらない）。
+//   参加して下がるときの上限と同じにして、振るわなかった人が休んだ人より下がらないように（提出は結果を見てから選べるので）
+// 下がる量（水準）の 200・100 は、Xレート1500以上で通常 −50・遭遇戦 −25
+//
+// 2026冬から：上がり方をゆっくりに（秋は前半で上がりきって後半ほとんど動かなかったので、k 0.5→0.45、上限の壁をやめて減衰に）。
+//   本番データで試算：前シーズン LEGEND の人が2回で EX に入ったところ、6回で2000以上が3人ほど、最後は秋とほぼ同じ（2000以上16人）。
+//   冬は2回目まで終わっていたが、レート更新の通知を出す前だったので冬から
+const RULES = {
+  k: 0.45, up: 350, firstUp: 525, slowUp: 120,
+  down: { score_attack: 200, seraph: 100 }, downK: { seraph: 0.075 }, absentDown: { score_attack: 200, seraph: 100 },
+};
 // 前のシーズンのランク → 次のシーズンの最初のランク（A以下は B、S は S0、X 以上は X0。新しく来た人は C）
 const REGULAR_START = { C: 'B', B: 'B', A: 'B', S: 'S', X: 'X', Ex: 'X', Legend: 'X' };
 
@@ -46,7 +55,7 @@ function regularSeason(year, month) {
   return {
     key: `${year}-${pad(month)}`, name: `${year}${SEASON_NAMES[month]}シーズン`,
     start: cycleNearest(jst(`${year}-${pad(month)}-01`)), end: cycleNearest(jst(`${endYear}-${pad(endMonth)}-01`)),
-    test: false, params: REGULAR_PARAMS, startMap: REGULAR_START,
+    test: false, startMap: REGULAR_START,
   };
 }
 
@@ -88,28 +97,22 @@ function display(L, legend) {
   return { rank, sRate: rank === 'S' ? L - lo : (L - lo) / (hi - lo) * 1000, xRate: null };
 }
 
-// 1回分の変化（EX の回は下がらない。遭遇戦の回は下がり幅が半分）
-//   上がる量は上限でピタッと止めず、上限の8割を超えた分を対数で伸びにくくする（上位どうしが同じ数字に並ばないように）。
-//   X 未満のゆっくりの上限（slowUp）はこれまでどおりピタッと止める
-function softCap(raw, cap) {
-  const t = cap * 0.8, c = cap * 0.25;
-  return raw <= t ? raw : t + c * Math.log(1 + (raw - t) / c);
-}
-function step(L, P, p, first = false, eventType = null, openedAt = null) {
-  const slow = L < LEVEL_OF.X && P < LEVEL_OF.X;
-  const cap = slow ? p.slowUp : first ? (p.firstUp ?? p.up) : p.up;
-  const raw = p.k * (P - L);
-  if (raw >= 0) return slow ? Math.min(cap, raw) : softCap(raw, cap);
+// 上がる量：目安 cap まではそのまま、超えた分だけ減衰をかけて「cap + cap・ln(1 + 超えた分 / cap)」（2倍の勢いで cap+0.69cap、4倍で cap+1.1cap）
+const grow = (raw, cap) => (raw <= cap ? raw : cap + cap * Math.log(1 + (raw - cap) / cap));
+// 1回分の変化
+function step(L, P, first = false, eventType = null) {
+  const r = RULES;
+  const raw = r.k * (P - L);
+  if (raw >= 0) return grow(raw, L < LEVEL_OF.X && P < LEVEL_OF.X ? r.slowUp : first ? r.firstUp : r.up);
   if (eventType === 'score_attack_ex') return 0;
-  const newRule = p.newDown != null && openedAt && new Date(openedAt) >= ABSENT_DOWN_FROM;
-  const down = newRule && p.downK?.[eventType] != null ? p.downK[eventType] * (P - L) : raw;
-  return Math.max(-(newRule ? p.newDown[eventType] ?? p.down : eventType === 'seraph' ? (p.seraphDown ?? p.down) : p.down), down) || 0;
+  const down = r.downK[eventType] != null ? r.downK[eventType] * (P - L) : raw;
+  return Math.max(-r.down[eventType], down) || 0;
 }
 
 // 休んだ回の変化（0 か負の数）
-function absentStep(L, p, e) {
-  if (e.event_type === 'score_attack_ex' || new Date(e.opened_at) < ABSENT_DOWN_FROM || L < LEVEL_OF.Ex) return 0;
-  return -Math.min(p.absentDown[e.event_type] ?? 0, L - LEVEL_OF.Ex);
+function absentStep(L, e) {
+  if (e.event_type === 'score_attack_ex' || L < LEVEL_OF.Ex) return 0;
+  return -Math.min(RULES.absentDown[e.event_type] ?? 0, L - LEVEL_OF.Ex);
 }
 
 // シーズンの最初のランク（初めて計算するときに全員分を記録する。前のシーズンの最後のランク、最初のシーズンは今のランクから）
@@ -166,12 +169,12 @@ async function replaySeason(client, season, prev, onEvent = null) {
     for (const r of rows) {
       const x = get(r.user_id);
       const P = ptForEventType(e.event_type, r.score * e.mult);
-      x.L = Math.max(x.floor, x.L + step(x.L, P, season.params, x.n === 0, e.event_type, e.opened_at));
+      x.L = Math.max(x.floor, x.L + step(x.L, P, x.n === 0, e.event_type));
       x.n++;
       x.total += P;
     }
     const joined = new Set(rows.map(r => r.user_id));
-    for (const [id, x] of st) if (x.n > 0 && !joined.has(id)) x.L += absentStep(x.L, season.params, e);
+    for (const [id, x] of st) if (x.n > 0 && !joined.has(id)) x.L += absentStep(x.L, e);
     if (onEvent) onEvent(e, st);
   }
   return { st, events };
@@ -346,7 +349,7 @@ async function userProgress(client, userId, now = new Date()) {
   const steps = [];
   for (const e of events) {
     if (!best.has(e.id)) {
-      const down = steps.length ? absentStep(L, season.params, e) : 0;
+      const down = steps.length ? absentStep(L, e) : 0;
       if (down) {
         const before = view(L);
         L += down;
@@ -355,7 +358,7 @@ async function userProgress(client, userId, now = new Date()) {
       continue;
     }
     const before = view(L);
-    L = Math.max(floor, L + step(L, ptForEventType(e.event_type, best.get(e.id) * e.mult), season.params, steps.length === 0, e.event_type, e.opened_at));
+    L = Math.max(floor, L + step(L, ptForEventType(e.event_type, best.get(e.id) * e.mult), steps.length === 0, e.event_type));
     steps.push({ event_id: e.id, name: e.name, event_type: e.event_type, before, after: view(L) });
   }
 
