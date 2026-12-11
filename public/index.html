@@ -147,8 +147,9 @@
 .top-act-n[hidden] { display:none; }
 
 /* ===== ミッション ===== */
-.ms-box { max-width:460px; }
-.ms-box:has(.ms-pop) { min-height:400px; }
+/* 高さはタブを替えても変わらないよう固定（中身が少なくても同じ、多ければ中でスクロール） */
+.ms-box { max-width:460px; height:min(640px, calc(100vh - 32px)); height:min(640px, calc(100dvh - 32px)); }
+#ms-body { flex:1 1 auto; min-height:0; }
 .ms-tabs { padding:8px 20px 4px; }
 .ms-tabs .pill-tabs { display:flex; }
 .ms-tabs .pill-tabs > button { flex:1; position:relative; padding-left:6px; padding-right:6px; }
@@ -195,7 +196,7 @@
 .ms-pop-btns { display:flex; justify-content:center; gap:8px; margin-top:14px; }
 @keyframes msGlow { 50% { box-shadow:inset 0 0 16px rgba(255,77,101,0.55); } }
 @media (prefers-reduced-motion: reduce) { .ms-row.ready .ms-side { animation:none; } }
-@media (max-width:640px) { .ms-box { max-height:88vh; } }
+@media (max-width:640px) { .ms-box { height:88vh; height:88dvh; max-height:none; } }
 
 /* カード：斜め下からすべり込み、光が一度なでる。敵画像は少し遅れて現れる */
 @keyframes evIn { from { opacity:0; transform:translate(-14px, 18px) scale(0.97); } to { opacity:1; transform:none; } }

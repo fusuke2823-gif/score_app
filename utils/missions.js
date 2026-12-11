@@ -5,12 +5,18 @@
 //   ・受け取ったら一覧から消える
 //   ・受付が終わった回は、達成していないものは消える（達成して受け取っていないものは受け取るまで残る）
 //   ・投稿は承認されたスコアだけを数える（承認待ち・却下は数えない）
+// その回だけのミッションは EVENT_EXTRA に足す（通常と EX を合わせて1つ）。
 // 最終配布の「参加ボーナス」をここに移した（スコアアタック#107 から）。それより前の回は最終配布で渡し済みなので出さない。
 const EVENT_MISSIONS_FROM = '2026-12-11T00:00:00Z';
 const EVENT_STEPS = [
   { n: 1, pt: 200, label: 'スコアを投稿する' },
   { n: 2, pt: 150, label: '2属性スコアを投稿する' },
   { n: 3, pt: 150, label: '3属性スコアを投稿する' },
+];
+// その回だけのミッション。通常と EX を合わせて1つ（name の回と「name EX」の回のどちらかに、属性のどれかで承認されたスコアがあれば達成）。報酬はポイント
+const EVENT_EXTRA = [
+  { name: 'スコアアタック#107', tag: 'ice_thunder', attrs: ['氷', '雷'], pt: 100, label: '氷または雷属性でスコアを投稿する' },
+  { name: 'スコアアタック#107', tag: 'light_none', attrs: ['光', '無'], pt: 100, label: '光または無属性でスコアを投稿する' },
 ];
 
 // 自分のイベントのミッション（受け取ったものは除く）
@@ -22,17 +28,17 @@ async function eventMissions(db, userId) {
   if (!evs.length) return [];
   const ids = evs.map(e => e.id);
   const [cnt, got] = await Promise.all([
-    db.query(`SELECT event_id, COUNT(DISTINCT attribute)::int AS n FROM scores
+    db.query(`SELECT event_id, array_agg(DISTINCT attribute) AS attrs FROM scores
               WHERE user_id = $1 AND event_id = ANY($2) AND approved_score IS NOT NULL GROUP BY event_id`, [userId, ids]),
-    db.query(`SELECT mission_key FROM mission_claims WHERE user_id = $1 AND mission_key LIKE 'ev:%'`, [userId]),
+    db.query(`SELECT mission_key FROM mission_claims WHERE user_id = $1 AND mission_key LIKE 'ev%:%'`, [userId]),
   ]);
-  const nOf = Object.fromEntries(cnt.rows.map(r => [r.event_id, r.n]));
+  const attrsOf = Object.fromEntries(cnt.rows.map(r => [r.event_id, r.attrs || []]));
   const claimed = new Set(got.rows.map(r => r.mission_key));
   const now = Date.now();
   const out = [];
   for (const e of evs) {
     const open = !e.submission_end || new Date(e.submission_end).getTime() >= now;
-    const n = nOf[e.id] || 0;
+    const n = (attrsOf[e.id] || []).length;
     for (const s of EVENT_STEPS) {
       const key = `ev:${e.id}:${s.n}`;
       if (claimed.has(key)) continue;
@@ -40,6 +46,18 @@ async function eventMissions(db, userId) {
       if (!open && !done) continue;
       out.push({ key, name: `「${e.name}」で${s.label}`, cur: Math.min(n, s.n), max: s.n, done, rw: { pt: s.pt }, ended: !open });
     }
+  }
+  // その回だけのもの（通常と EX のどちらかの受付が続いていれば出す。キーは通常の回の id）
+  for (const x of EVENT_EXTRA) {
+    const evx = evs.filter(e => e.name === x.name || e.name === `${x.name} EX`);
+    const base = evx.find(e => e.name === x.name) || evx[0];
+    if (!base) continue;
+    const key = `evx:${base.id}:${x.tag}`;
+    if (claimed.has(key)) continue;
+    const open = evx.some(e => !e.submission_end || new Date(e.submission_end).getTime() >= now);
+    const done = evx.some(e => (attrsOf[e.id] || []).some(a => x.attrs.includes(a)));
+    if (!open && !done) continue;
+    out.push({ key, name: `「${x.name}」（通常・EX）で${x.label}`, cur: done ? 1 : 0, max: 1, done, rw: { pt: x.pt }, ended: !open });
   }
   return out;
 }
