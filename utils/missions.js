@@ -36,6 +36,7 @@ async function eventMissions(db, userId) {
   const claimed = new Set(got.rows.map(r => r.mission_key));
   const now = Date.now();
   const out = [];
+  const extra = [];
   for (const e of evs) {
     const open = !e.submission_end || new Date(e.submission_end).getTime() >= now;
     const n = (attrsOf[e.id] || []).length;
@@ -47,7 +48,7 @@ async function eventMissions(db, userId) {
       out.push({ key, name: `「${e.name}」で${s.label}`, cur: Math.min(n, s.n), max: s.n, done, rw: { pt: s.pt }, ended: !open });
     }
   }
-  // その回だけのもの（通常と EX のどちらかの受付が続いていれば出す。キーは通常の回の id）
+  // その回だけのもの（通常と EX のどちらかの受付が続いていれば出す。キーは通常の回の id。一覧では上に出す）
   for (const x of EVENT_EXTRA) {
     const evx = evs.filter(e => e.name === x.name || e.name === `${x.name} EX`);
     const base = evx.find(e => e.name === x.name) || evx[0];
@@ -57,9 +58,10 @@ async function eventMissions(db, userId) {
     const open = evx.some(e => !e.submission_end || new Date(e.submission_end).getTime() >= now);
     const done = evx.some(e => (attrsOf[e.id] || []).some(a => x.attrs.includes(a)));
     if (!open && !done) continue;
-    out.push({ key, name: `「${x.name}」（通常・EX）で${x.label}`, cur: done ? 1 : 0, max: 1, done, rw: { pt: x.pt }, ended: !open });
+    extra.push({ key, name: `「${x.name}」（通常・EX）で${x.label}`, cur: done ? 1 : 0, max: 1, done, rw: { pt: x.pt }, ended: !open, limited: true });
   }
-  return out;
+  // その回だけのものを上に
+  return [...extra, ...out];
 }
 
 // マンスリー：討伐ガチャの今の敵を討伐する。報酬はその敵の限定アイコン（以前はガチャ画面で倒したときに渡していた）

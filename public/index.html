@@ -163,6 +163,12 @@
   --cut:radial-gradient(circle at calc(100% - var(--sw)) 0, transparent 7px, #000 7.5px), radial-gradient(circle at calc(100% - var(--sw)) 100%, transparent 7px, #000 7.5px);
   -webkit-mask:var(--cut); -webkit-mask-composite:source-in; mask:var(--cut); mask-composite:intersect; }
 .ms-row.ready { border-color:rgba(255,107,128,0.55); }
+/* 切り抜いた穴のふちにも線（枠と同じ色）。穴の外側に輪を置き、内側は mask で消える */
+.ms-row::before, .ms-row::after { content:""; position:absolute; right:calc(var(--sw) - 9.5px); width:17px; height:17px; box-sizing:border-box; border-radius:50%;
+  border:1.5px solid rgba(255,255,255,0.1); pointer-events:none; }
+.ms-row::before { top:-9.5px; }
+.ms-row::after { bottom:-9.5px; }
+.ms-row.ready::before, .ms-row.ready::after { border-color:rgba(255,107,128,0.55); }
 .ms-main { flex:1; min-width:0; padding:11px 12px; }
 .ms-prog { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
 .ms-tag { flex-shrink:0; font-family:"Orbitron",sans-serif; font-weight:800; font-size:0.56rem; letter-spacing:0.18em; color:#ff6b80; }
@@ -170,9 +176,9 @@
 .ms-bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg, #a03070, #ff4d65); }
 .ms-num { font-family:"Orbitron",sans-serif; font-size:0.66rem; color:var(--text-secondary); white-space:nowrap; }
 .ms-name { font-size:0.88rem; font-weight:bold; line-height:1.35; word-break:auto-phrase; text-wrap:pretty; }
-.ms-side { flex-shrink:0; width:var(--sw); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:0; border:none; border-left:1.5px dashed rgba(255,255,255,0.18);
+.ms-side { flex-shrink:0; width:var(--sw); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:0; border:none; border-left:2px dashed rgba(255,255,255,0.32);
   background:transparent; color:inherit; font:inherit; cursor:default; }
-.ms-row.ready .ms-side { cursor:pointer; background:linear-gradient(180deg, rgba(255,77,101,0.25), rgba(160,48,112,0.25)); animation:msGlow 1.6s ease-in-out infinite; }
+.ms-row.ready .ms-side { border-left-color:rgba(255,138,154,0.75); cursor:pointer; background:linear-gradient(180deg, rgba(255,77,101,0.25), rgba(160,48,112,0.25)); animation:msGlow 1.6s ease-in-out infinite; }
 .ms-k { font-family:"Orbitron",sans-serif; font-size:0.56rem; letter-spacing:0.1em; color:var(--text-muted); }
 .ms-row.ready .ms-k { font-family:inherit; color:#fff; font-weight:900; letter-spacing:0.04em; font-size:0.68rem; }
 .ms-rw { display:inline-flex; align-items:center; gap:4px; font-family:"Orbitron",sans-serif; font-size:0.72rem; font-weight:700; color:#fff; white-space:nowrap; }
@@ -949,7 +955,7 @@ function renderMissions() {
   document.getElementById('ms-tabs').innerHTML = MS_TABS.map(([k, label]) =>
     `<button type="button" class="${k === msTab ? 'active' : ''}" onclick="msTab='${k}';renderMissions()">${label}${MS[k].some(msReady) ? '<i class="ms-dot"></i>' : ''}</button>`).join('');
   const [, , note] = MS_TABS.find(x => x[0] === msTab);
-  const list = [...MS[msTab]].sort((a, b) => msReady(b) - msReady(a));
+  const list = [...MS[msTab]].sort((a, b) => (msReady(b) - msReady(a)) || (!!b.limited - !!a.limited)); // 受け取れるものを上に、その中でその回だけのものを上に
   document.getElementById('ms-body').innerHTML = `
     ${note ? `<div class="ms-reset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${note}</div>` : '<div class="ms-reset"></div>'}
     <div class="ms-list">${list.map(m => {
@@ -992,7 +998,7 @@ async function loadMissions() {
   if (!getUser()) return;
   try {
     const d = await apiFetch('/missions');
-    for (const k in MS) MS[k] = (d[k] || []).map(m => ({ id: m.key, name: m.name, cur: m.cur, max: m.max, rw: m.rw, done: m.done, wait: m.wait }));
+    for (const k in MS) MS[k] = (d[k] || []).map(m => ({ id: m.key, name: m.name, cur: m.cur, max: m.max, rw: m.rw, done: m.done, wait: m.wait, limited: m.limited }));
   } catch { for (const k in MS) MS[k] = []; }
   renderMissions();
 }
