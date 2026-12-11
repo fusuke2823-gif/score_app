@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const pool = require('../db/index');
 const { authenticateToken } = require('../middleware/auth');
 const { NAME_MAX_WIDTH, nameWidth, NAME_LENGTH_ERROR } = require('../utils/nameWidth');
+const { passwordError } = require('../utils/password');
 const { OAuth2Client } = require('google-auth-library');
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -15,8 +16,8 @@ router.post('/register', async (req, res) => {
     return res.status(400).json({ error: 'ログインIDとパスワードは必須です' });
   if (!/^[A-Za-z0-9_]{4,20}$/.test(user_code))
     return res.status(400).json({ error: 'ログインIDは英数字・アンダースコアで4〜20文字で入力してください' });
-  if (password.length < 6)
-    return res.status(400).json({ error: 'パスワードは6文字以上で入力してください' });
+  const pwErr = passwordError(password, user_code);
+  if (pwErr) return res.status(400).json({ error: pwErr });
 
   const isInternal = !!(process.env.INTERNAL_REF_CODE && ref && ref === process.env.INTERNAL_REF_CODE);
 
@@ -154,8 +155,9 @@ router.put('/me', authenticateToken, async (req, res) => {
         return res.status(409).json({ error: 'このログインIDは既に使用されています' });
     }
     if (new_password) {
-      if (new_password.length < 6)
-        return res.status(400).json({ error: '新しいパスワードは6文字以上で入力してください' });
+      const loginId = user_code || (await pool.query('SELECT user_code FROM users WHERE id = $1', [req.user.id])).rows[0]?.user_code;
+      const pwErr = passwordError(new_password, loginId, '新しいパスワード');
+      if (pwErr) return res.status(400).json({ error: pwErr });
       if (!current_password)
         return res.status(400).json({ error: '現在のパスワードを入力してください' });
       const userRow = await pool.query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);

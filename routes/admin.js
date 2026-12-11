@@ -1924,9 +1924,10 @@ router.patch('/users/:id/internal', async (req, res) => {
 // パスワード強制変更
 router.patch('/users/:id/password', async (req, res) => {
   const { new_password } = req.body;
-  if (!new_password || new_password.length < 6)
-    return res.status(400).json({ error: 'パスワードは6文字以上で入力してください' });
   try {
+    const loginId = (await pool.query('SELECT user_code FROM users WHERE id = $1', [req.params.id])).rows[0]?.user_code;
+    const pwErr = require('../utils/password').passwordError(new_password, loginId);
+    if (pwErr) return res.status(400).json({ error: pwErr });
     const bcrypt = require('bcryptjs');
     const hash = await bcrypt.hash(new_password, 10);
     await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2', [hash, req.params.id]);

@@ -216,7 +216,8 @@
     if (params.get('ref')) $('internal-badge').hidden = false;
     const code = $('user-code'), pw = $('password');
     const codeOk = () => /^[A-Za-z0-9_]{4,20}$/.test(code.value);
-    const pwOk = () => pw.value.length >= 6;
+    // パスワードの条件（サーバーの utils/password.js と同じ）：8文字以上・英字と数字の両方・ログインIDと別
+    const pwOk = () => pw.value.length >= 8 && /[A-Za-z]/.test(pw.value) && /[0-9]/.test(pw.value) && pw.value.toLowerCase() !== code.value.toLowerCase();
     focusIfDesktop(code);
     code.addEventListener('input', () => { fieldError(code, ''); setRule($('rule-id'), codeOk() ? 'ok' : ''); });
     pw.addEventListener('input', () => { setRule($('rule-pw'), pwOk() ? 'ok' : ''); });

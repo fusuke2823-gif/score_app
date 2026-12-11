@@ -140,7 +140,7 @@ function renderUsersList() {
         <button class="btn btn-sm us-del" onclick="deleteUser(${u.id}, '${escHtml(u.username).replace(/'/g, "\\'")}')">削除</button>
       </div>
       <div class="us-pw" id="pw-form-${u.id}" style="display:none">
-        <input class="form-input" id="pw-input-${u.id}" type="text" placeholder="新しいパスワード（6文字以上）">
+        <input class="form-input" id="pw-input-${u.id}" type="text" placeholder="新しいパスワード（8文字以上・英字と数字）">
         <button class="btn btn-sm btn-primary" onclick="resetPassword(${u.id})">確定</button>
         <button class="btn btn-sm btn-secondary" onclick="togglePwForm(${u.id})">キャンセル</button>
       </div>
