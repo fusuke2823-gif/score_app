@@ -149,7 +149,7 @@
 /* ===== ミッション ===== */
 /* 高さはタブを替えても変わらないよう固定（中身が少なくても同じ、多ければ中でスクロール） */
 .ms-box { max-width:460px; height:min(640px, calc(100vh - 32px)); height:min(640px, calc(100dvh - 32px)); }
-#ms-body { flex:1 1 auto; min-height:0; }
+#ms-body { flex:1 1 auto; min-height:0; overscroll-behavior:contain; }
 .ms-tabs { padding:8px 20px 4px; }
 .ms-tabs .pill-tabs { display:flex; }
 .ms-tabs .pill-tabs > button { flex:1; position:relative; padding-left:6px; padding-right:6px; }
@@ -1012,12 +1012,19 @@ function openMissions(e) {
   const first = MS_TABS.find(([k]) => MS[k].some(msReady));
   if (first) msTab = first[0];
   renderMissions();
-  document.getElementById('ms-modal').hidden = false;
+  const m = document.getElementById('ms-modal');
+  if (m.hidden) lockBodyScroll(); // 後ろのページが動かないように
+  m.hidden = false;
 }
 function closeMissions() {
-  document.getElementById('ms-modal').hidden = true;
+  const m = document.getElementById('ms-modal');
+  if (!m.hidden) { m.hidden = true; unlockBodyScroll(); }
   if (location.hash === '#missions') history.replaceState(null, '', location.pathname + location.search);
 }
+// スマホ（iOS）は overflow:hidden だけでは後ろが動くので、一覧の外の指の移動は止める
+document.getElementById('ms-modal').addEventListener('touchmove', e => {
+  if (!e.target.closest('#ms-body')) e.preventDefault();
+}, { passive: false });
 renderMissions();
 loadMissions();
 if (location.hash === '#missions') openMissions();
