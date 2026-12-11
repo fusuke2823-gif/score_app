@@ -724,6 +724,40 @@ function fitFrameRows() {
 }
 window.addEventListener('resize', () => { clearTimeout(window._fitFrameT); window._fitFrameT = setTimeout(fitFrameRows, 100); });
 
+// ランキングの「情報OFF」：自分以外の行のアイコン・名前を「他ユーザー」にし、フレームも外す（スクショを人に見せるとき用）
+// 行は tr[data-uid]、自分の行は data-is-self、アイコンと名前のセルは data-icon-cell / data-name-cell（スコアとレートのランキングで共通）
+function applyInfoOff(off) {
+  document.querySelectorAll('tr[data-uid]:not([data-is-self])').forEach(tr => {
+    const iconCell = tr.querySelector('[data-icon-cell]');
+    const nameCell = tr.querySelector('[data-name-cell]');
+    if (iconCell && nameCell) {
+      if (off && iconCell.dataset.orig == null) {
+        iconCell.dataset.orig = iconCell.innerHTML;
+        nameCell.dataset.orig = nameCell.innerHTML;
+        iconCell.innerHTML = '<span class="rank-avatar" style="display:flex;align-items:center;justify-content:center;font-size:0.75rem;color:#e8e8e8">他</span>';
+        nameCell.innerHTML = '<span style="color:#ffffff">他ユーザー</span>';
+      } else if (!off && iconCell.dataset.orig != null) {
+        iconCell.innerHTML = iconCell.dataset.orig; delete iconCell.dataset.orig;
+        nameCell.innerHTML = nameCell.dataset.orig; delete nameCell.dataset.orig;
+      }
+    }
+    // フレームも隠す（だれか分からないように）
+    if (off && tr.classList.contains('has-frame')) {
+      tr.dataset.frame = [...tr.classList].filter(c => c !== 'has-frame' && !c.startsWith('rank-') && c !== 'is-me').join(' ');
+      tr.classList.remove('has-frame', ...tr.dataset.frame.split(' ').filter(Boolean));
+    } else if (!off && tr.dataset.frame != null) {
+      tr.classList.add('has-frame', ...tr.dataset.frame.split(' ').filter(Boolean));
+      delete tr.dataset.frame;
+    }
+  });
+  // フレームのあいだの隙間は、上下どちらもフレームがあるときだけ
+  document.querySelectorAll('tr.fgap').forEach(g => {
+    const both = g.previousElementSibling?.classList.contains('has-frame') && g.nextElementSibling?.classList.contains('has-frame');
+    g.style.display = both ? '' : 'none';
+  });
+  fitFrameRows();
+}
+
 function mediumUrl(url) {
   if (!url || !url.includes('res.cloudinary.com')) return url;
   return url.replace(/\/upload\/[^/]+\//, '/upload/q_auto,f_auto,w_640,c_limit/');

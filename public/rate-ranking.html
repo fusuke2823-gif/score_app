@@ -52,12 +52,20 @@
 .rr-pick-item .dot { width:6px; height:6px; border-radius:50%; background:#6ee7a0; flex-shrink:0; }
 /* 光の板が動く切り替え（ランキング画面と同じ） */
 .seg[hidden], .rr-bar[hidden] { display:none; }
+/* 情報OFF・自分の行へ（スコアのランキングと同じボタン。帯の右に） */
+.rr-tools { display:flex; gap:6px; margin-left:auto; }
+.rr-tools[hidden], .rr-tools button[hidden] { display:none; }
+.rr-tools .attr-btn { color:#e8e8e8; border-color:#e8e8e8; opacity:1; height:32px; padding:0 12px; font-size:0.78rem; }
 .seg { --n:4; position:relative; display:grid; grid-template-columns:repeat(var(--n), auto); padding:3px; border-radius:99px; isolation:isolate;
   background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); }
 .seg::before { content:''; position:absolute; z-index:-1; top:3px; bottom:3px; left:var(--x, 3px); width:var(--w, 0); border-radius:99px;
   background:linear-gradient(135deg, #ff4d65, #a03070); box-shadow:0 2px 10px rgba(255,77,101,0.45); transition:left .25s cubic-bezier(.2,.8,.2,1), width .25s cubic-bezier(.2,.8,.2,1); }
 .seg button { border:none; background:none; color:var(--text-muted); height:26px; padding:0 13px; border-radius:99px; font-size:0.78rem; font-weight:bold; cursor:pointer; white-space:nowrap; transition:color .2s; }
 .seg button.active { color:#fff; }
+/* ランクの絞り込みはアイコン：選んでいないものは少し暗く */
+#rank-seg button { display:flex; align-items:center; justify-content:center; padding:0 10px; }
+#rank-seg button img { height:24px; width:auto; display:block; opacity:.7; transition:opacity .2s; }
+#rank-seg button.active img { opacity:1; }
 
 /* ===== 自分のカード：左に名前、真ん中にランクのバッジ、右にレートと順位 ===== */
 .rr-me { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; padding:12px 16px; margin-bottom:12px; border-radius:12px;
@@ -163,6 +171,10 @@
   <div class="rr-bar" id="rr-bar">
     <div class="rr-pick" id="season-pick" hidden></div>
     <div class="seg" id="rank-seg"></div>
+    <div class="rr-tools" id="rr-tools" hidden>
+      <button id="info-toggle-btn" class="attr-btn" onclick="toggleInfoMode()">情報OFF</button>
+      <button id="scroll-to-self-btn" class="attr-btn" onclick="scrollToSelf()" hidden>✦</button>
+    </div>
   </div>
   <div id="my-rate-area"></div>
 
@@ -268,8 +280,10 @@ function pickSeason(key) {
 
 function renderRankSeg() {
   const has = r => rows.some(x => x.comp_rank === r);
-  const items = [['all', t('rate.f_all')], ['Legend', 'LEGEND'], ['Ex', 'Ex'], ['X', 'X']];
-  for (const r of ['S', 'A', 'B', 'C']) if (has(r)) items.push([r, r]); // 管理者だけに出る
+  // ランクは文字でなくバッジの画像で（「すべて」は文字のまま）
+  const badge = r => `<img src="${r === 'Legend' ? '/img/legend1.webp' : rankImgSrc(r)}" alt="${r === 'Legend' ? 'LEGEND' : r}" title="${r === 'Legend' ? 'LEGEND' : r}">`;
+  const items = [['all', t('rate.f_all')], ['Legend', badge('Legend')], ['Ex', badge('Ex')], ['X', badge('X')]];
+  for (const r of ['S', 'A', 'B', 'C']) if (has(r)) items.push([r, badge(r)]); // 管理者だけに出る
   if (!items.some(([v]) => v === rankFilter)) rankFilter = 'all';
   renderSeg('rank-seg', items, rankFilter, v => { rankFilter = v; renderRankSeg(); renderList(); });
 }
@@ -339,10 +353,10 @@ function renderTable(list) {
       ? `<img src="${escHtml(thumbUrl(r.equipped_icon_url))}" alt="${escHtml(r.username)}" style="width:100%;height:100%;object-fit:cover;border-radius:20%" class="${r.equipped_icon_rarity ? `icon-rarity-${escHtml(r.equipped_icon_rarity)}` : ''}" loading="lazy">`
       : escHtml(r.username.charAt(0));
     return `${gap}
-      <tr class="${fc ? `has-frame ${fc}` : ''}${pos <= 3 ? ` rank-${pos}` : ''}${isSelf ? ' is-me' : ''}">
+      <tr class="${fc ? `has-frame ${fc}` : ''}${pos <= 3 ? ` rank-${pos}` : ''}${isSelf ? ' is-me' : ''}" data-uid="${r.id}"${isSelf ? ' data-is-self="1"' : ''}>
         <td><span class="rank-num">${pos}</span></td>
-        <td class="col-avatar"><a class="rank-avatar" href="/user.html?id=${r.id}">${avatarInner}</a></td>
-        <td class="col-name"><a href="/user.html?id=${r.id}">${escHtml(r.username)}</a></td>
+        <td class="col-avatar" data-icon-cell><a class="rank-avatar" href="/user.html?id=${r.id}">${avatarInner}</a></td>
+        <td class="col-name" data-name-cell><a href="/user.html?id=${r.id}">${escHtml(r.username)}</a></td>
         <td class="col-rk">${rankLabel}</td>
         <td class="rate-score">${IS_ADMIN && viewing()?.current
           ? `<button type="button" class="rr-trend-btn" onclick="openTrend(${r.id})" title="レートの推移"><span class="score-val">${rate}</span></button>`
@@ -441,7 +455,21 @@ function renderList() {
   const list = rankFilter === 'all' ? rows : rows.filter(r => r.comp_rank === rankFilter);
   document.getElementById('rate-ranking-content').innerHTML = renderTable(list);
   fitFrameRows();
+  if (_infoOff) applyInfoOff(true); // 絞り込みを変えても情報OFFのまま
+  // 情報OFF・自分の行へ：ライバルの画面（短い）と、一覧がないときは出さない。自分の行へは一覧に自分がいるときだけ
+  document.getElementById('rr-tools').hidden = RIVAL || list.length === 0;
+  document.getElementById('scroll-to-self-btn').hidden = !document.querySelector('tr[data-is-self="1"]');
   updateStickyTop();
+}
+
+let _infoOff = false;
+function toggleInfoMode() {
+  _infoOff = !_infoOff;
+  document.getElementById('info-toggle-btn').textContent = _infoOff ? '情報ON' : '情報OFF';
+  applyInfoOff(_infoOff);
+}
+function scrollToSelf() {
+  document.querySelector('tr[data-is-self="1"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 async function load() {
@@ -455,6 +483,7 @@ async function load() {
   document.getElementById('rr-bar').hidden = seg.hidden && document.getElementById('season-pick').hidden;
   if (se?.tallying) {
     rows = [];
+    document.getElementById('rr-tools').hidden = true;
     document.getElementById('my-rate-area').innerHTML = '';
     el.innerHTML = `<div class="empty-state"><div class="empty-state-icon">${uiIcon('chart')}</div><p>${t('rate.tallying_note').replace('\n', '<br>')}</p></div>`;
     if (RIVAL) loadRivalResults();
