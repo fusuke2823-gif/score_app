@@ -123,7 +123,9 @@ router.get('/summary', authenticateToken, requireAdmin, async (req, res) => {
     // 期間指定（?start=YYYY-MM-DD&end=YYYY-MM-DD、start=all で全範囲）。省略時は直近3か月。
     let start;
     if (req.query.start === 'all') {
-      start = new Date('2000-01-01');
+      // 全期間は、最初にユーザーが登録した日から（2000年からにするとグラフが右端に潰れる）
+      const first = (await pool.query('SELECT MIN(created_at) AS t FROM users')).rows[0].t;
+      start = first ? new Date(new Date(first).toISOString().slice(0, 10)) : new Date('2000-01-01');
     } else if (req.query.start) {
       start = new Date(req.query.start);
     } else {

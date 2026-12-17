@@ -52,6 +52,26 @@
 .col-ext { color:#ff9ec4; }
 .col-tot { color:var(--text-primary); }
 .zero { color:var(--border); }
+.an-scope { margin-bottom:12px; }
+.an-scope .view-tab { padding:7px 22px; font-size:0.9rem; }
+/* グラフの見出し（何の・どの期間の数字か）と、期間のまとめ */
+.ch-head { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+.ch-title { font-size:1.02rem; font-weight:900; color:var(--text-primary); }
+.ch-sub { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:5px; font-size:0.76rem; color:var(--text-muted); }
+.ch-chip { padding:1px 9px; border-radius:99px; font-size:0.72rem; font-weight:bold; border:1px solid currentColor; }
+.ch-sum { border-collapse:collapse; }
+.ch-sum th { font-size:0.68rem; font-weight:normal; color:var(--text-muted); text-align:right; padding:0 0 2px 16px; }
+.ch-sum td { font-size:1.05rem; font-weight:900; color:var(--text-primary); text-align:right; padding:2px 0 2px 16px; font-variant-numeric:tabular-nums; }
+.ch-sum td:first-child { padding-left:0; text-align:left; }
+.ch-brand { display:none; }
+.shot-btn { display:inline-flex; align-items:center; gap:5px; margin-left:auto; }
+/* スクショ用：管理の操作や名前を隠して、見出しとグラフだけにする */
+body.shot #nav, body.shot .admin-head, body.shot .an-scope, body.shot .an-bar, body.shot #stat-cards, body.shot .metric-row, body.shot .analytics-wrap { display:none !important; }
+body.shot main.container { max-width:860px; padding-top:28px !important; }
+body.shot .chart-card { padding:22px 22px 14px; }
+body.shot .ch-brand { display:flex; justify-content:flex-end; align-items:center; gap:6px; margin-top:8px; font-family:"Orbitron",sans-serif; font-size:0.62rem; letter-spacing:0.2em; color:rgba(255,107,128,0.75); }
+.shot-exit { display:none; }
+body.shot .shot-exit { display:flex; justify-content:center; margin-top:4px; }
 </style>
 </head>
 <body>
@@ -60,6 +80,12 @@
   <div class="admin-head">
     <h1 class="page-title">集計</h1>
     <div class="admin-nav" data-current="analytics"></div>
+  </div>
+  <!-- 内部・外部・合計：ここで選んだものだけを下のすべてに出す -->
+  <div class="view-tabs an-scope" id="scope-tabs">
+    <button class="view-tab" onclick="toggleScope('int')">内部</button>
+    <button class="view-tab" onclick="toggleScope('ext')">外部</button>
+    <button class="view-tab" onclick="toggleScope('tot')">合計</button>
   </div>
   <div class="card an-bar">
     <div class="view-tabs" id="range-presets">
@@ -104,11 +130,13 @@
       <button class="active" onclick="setCumulative(false)">期間ごと</button>
       <button onclick="setCumulative(true)">累計</button>
     </div>
+    <button type="button" class="btn btn-sm btn-secondary shot-btn" onclick="setShot(true)" title="管理の操作や名前を隠して、グラフだけを出します"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>スクショ用</button>
   </div>
 
   <div id="metric-area">
     <div class="empty-state"><p>集計項目を選択すると、ここに折れ線グラフが表示されます</p></div>
   </div>
+  <div class="shot-exit"><button type="button" class="btn btn-sm btn-secondary" onclick="setShot(false)">スクショ用をやめる</button></div>
 </main>
 <script src="/js/common.js"></script>
 <script>
@@ -131,12 +159,21 @@ const POINT_METRICS = [
   ['earn', 'ポイントの獲得（配布・ボーナスなど）'],
 ];
 const isPointMetric = m => m.startsWith('__pt_');
-let visibleSeries = { int: true, ext: true, tot: true };
-
-function toggleSeriesVisibility(key) {
-  visibleSeries[key] = !visibleSeries[key];
+// 内部・外部・合計のどれを見るか（いくつでも。最低1つ。前回の選択を覚えておく）
+const SCOPE_KEYS = ['int', 'ext', 'tot'];
+let scopes = (() => { try { const a = JSON.parse(localStorage.getItem('an_scopes')); return Array.isArray(a) && a.some(k => SCOPE_KEYS.includes(k)) ? a.filter(k => SCOPE_KEYS.includes(k)) : ['tot']; } catch { return ['tot']; } })();
+function toggleScope(k) {
+  if (scopes.includes(k)) { if (scopes.length > 1) scopes = scopes.filter(x => x !== k); }
+  else scopes = SCOPE_KEYS.filter(x => x === k || scopes.includes(x));
+  localStorage.setItem('an_scopes', JSON.stringify(scopes));
+  renderScopeTabs();
+  renderStatCards();
   renderMetric();
 }
+function renderScopeTabs() {
+  document.querySelectorAll('#scope-tabs .view-tab').forEach((b, i) => { const on = scopes.includes(SCOPE_KEYS[i]); b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+}
+const scopeDefs = () => SERIES_DEFS.filter(s => scopes.includes(s.key));
 let allPages = [];
 
 const SERIES_DEFS = [
@@ -209,16 +246,7 @@ async function load(start, end) {
     document.getElementById('range-start').value = data.period.start;
     document.getElementById('range-end').value = data.period.end;
 
-    const u = data.users;
-    document.getElementById('stat-cards').innerHTML = `
-      <div class="stat-card">
-        <div class="stat-card-label">総ユーザー数</div>
-        <div class="stat-card-value">${u.tot_n}</div>
-        <div class="stat-card-sub">
-          <span class="col-int">内部 ${u.int_n}</span> &nbsp;
-          <span class="col-ext">外部 ${u.ext_n}</span>
-        </div>
-      </div>`;
+    renderStatCards();
 
     // 全期間のページ一覧を収集
     const pageSet = new Set();
@@ -238,6 +266,44 @@ async function load(start, end) {
     document.getElementById('stat-cards').innerHTML =
       `<div class="alert alert-error">${escHtml(e.message)}</div>`;
   }
+}
+
+function setShot(on) {
+  document.body.classList.toggle('shot', on);
+  window.scrollTo(0, 0);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setShot(false); });
+
+// グラフの見出し：項目・単位・内部外部・期間、右に期間のまとめ
+function chartHead(series) {
+  const sel = document.getElementById('metric-select');
+  const name = sel.options[sel.selectedIndex]?.text || '';
+  const isPt = isPointMetric(selectedMetric), isNew = selectedMetric === '__newusers__';
+  const unit = isNew ? (selectedCumulative ? '累計' : '') : isPt ? { p: 'ポイント', h: '回数', u: '人数' }[selectedPtUnit] : { u: '人数', h: '回数' }[selectedUnit];
+  const view = { daily: '日別', weekly: '週間', monthly: '月間' }[currentView];
+  const f = v => Math.round(v).toLocaleString();
+  const cum = isNew && selectedCumulative;
+  const cols = cum ? ['いま', '期間の増加'] : ['合計', `平均（${view.replace('別', '')}）`, '最大'];
+  const row = (values, base) => {
+    if (cum) { const last = values[values.length - 1] || 0; return [f(last), '+' + f(last - (base ?? 0))]; }
+    const tot = values.reduce((a, b) => a + b, 0);
+    return [f(tot), (values.length ? tot / values.length : 0).toLocaleString(undefined, { maximumFractionDigits: 1 }), f(Math.max(0, ...values))];
+  };
+  return `<div class="ch-head">
+    <div><div class="ch-title">${escHtml(name)}${unit ? `（${unit}）` : ''}</div>
+      <div class="ch-sub">${escHtml(data.period.start.replace(/-/g, '/'))} 〜 ${escHtml(data.period.end.replace(/-/g, '/'))}・${view}</div></div>
+    <table class="ch-sum"><tr><th></th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>
+      ${series.map(s => `<tr><td><span class="ch-chip" style="color:${s.color}">${s.label}</span></td>${row(s.values, s.base).map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>
+  </div>`;
+}
+
+function renderStatCards() {
+  if (!data) return;
+  document.getElementById('stat-cards').innerHTML = scopeDefs().map(sd => `
+    <div class="stat-card">
+      <div class="stat-card-label">総ユーザー数（<span class="col-${sd.key}">${sd.label}</span>）</div>
+      <div class="stat-card-value">${Number(data.users[`${sd.key}_n`] || 0).toLocaleString()}</div>
+    </div>`).join('');
 }
 
 function renderMetricOptions() {
@@ -352,6 +418,7 @@ function buildMetricSeries() {
           let running = Number(baseline[`${sd.key}_n`]) || 0;
           return {
             ...sd,
+            base: running, // 期間が始まる前の人数（「期間の増加」に使う）
             values: periods.map(p => (running += get(p, `new_${sd.key}`))),
           };
         }),
@@ -413,22 +480,23 @@ function renderMetric() {
     area.innerHTML = `<div class="empty-state"><p>集計項目を選択すると、ここに折れ線グラフが表示されます</p></div>`;
     return;
   }
-  const { labels, series } = buildMetricSeries();
+  const { labels, series: all } = buildMetricSeries();
+  const series = all.filter(s => scopes.includes(s.key));
   const hasData = series.some(s => s.values.some(v => v > 0));
 
   area.innerHTML = `
-    <div class="chart-card"><div id="chart-container"></div></div>
+    <div class="chart-card">${chartHead(series)}<div id="chart-container"></div><div class="ch-brand">HBR RANK BOARD</div></div>
     <div class="analytics-wrap">
       <table class="analytics-table">
         <thead><tr>
           <th style="text-align:left">期間</th>
-          <th class="col-int">内部</th><th class="col-ext">外部</th><th class="col-tot">合計</th>
+          ${series.map(s => `<th class="col-${s.key}">${s.label}</th>`).join('')}
         </tr></thead>
         <tbody>${labels.map((lb, i) => `
           <tr>
             <td class="period-cell">${escHtml(lb)}</td>
-            <td>${fmt(series[0].values[i])}</td><td>${fmt(series[1].values[i])}</td><td>${fmt(series[2].values[i])}</td>
-          </tr>`).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:12px">データなし</td></tr>`}
+            ${series.map(s => `<td>${fmt(s.values[i])}</td>`).join('')}
+          </tr>`).join('') || `<tr><td colspan="${series.length + 1}" style="text-align:center;color:var(--text-muted);padding:12px">データなし</td></tr>`}
         </tbody>
       </table>
     </div>`;
@@ -442,25 +510,10 @@ function renderMetric() {
 }
 
 function renderLineChart(container, labels, series) {
-  const legendHtml = series.map(s => {
-    const on = !!visibleSeries[s.key];
-    return `
-    <button onclick="toggleSeriesVisibility('${s.key}')" style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;margin-bottom:4px;background:none;border:none;cursor:pointer;padding:2px 0;opacity:${on ? '1' : '0.4'}">
-      <span style="width:9px;height:9px;border-radius:50%;background:${s.color};display:inline-block"></span>
-      <span style="font-size:0.78rem;color:var(--text-secondary);${on ? '' : 'text-decoration:line-through'}">${escHtml(s.label)}</span>
-    </button>`;
-  }).join('');
-
-  const visible = series.filter(s => visibleSeries[s.key]);
-  if (visible.length === 0) {
-    container.innerHTML = `
-      <div style="display:flex;flex-wrap:wrap;margin-bottom:6px">${legendHtml}</div>
-      <div class="empty-state" style="padding:32px"><p>表示する項目を選んでください</p></div>`;
-    return;
-  }
+  const visible = series;
 
   const n = labels.length;
-  const maxV = niceCeil(Math.max(1, ...visible.flatMap(s => s.values)));
+  const maxV = Math.max(4, niceCeil(Math.max(1, ...visible.flatMap(s => s.values)))); // 目盛りが 0.25 刻みにならないよう最低4
   // 縦軸の数字（最大値がいちばん長い）が切れないよう、左の余白を桁数に合わせる
   const W = 760, H = 260, padR = 16, padT = 16, padB = 30;
   const padL = Math.max(46, Math.round(Math.round(maxV).toLocaleString().length * 6.2) + 14);
@@ -495,7 +548,6 @@ function renderLineChart(container, labels, series) {
   });
 
   container.innerHTML = `
-    <div style="display:flex;flex-wrap:wrap;margin-bottom:6px">${legendHtml}</div>
     <div style="position:relative">
       <svg id="chart-svg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" preserveAspectRatio="none">
         ${gridSvg}
@@ -554,6 +606,7 @@ function renderLineChart(container, labels, series) {
   hit.addEventListener('touchend', handleLeave);
 }
 
+renderScopeTabs();
 setRangePreset('3m');
 </script>
 </body>

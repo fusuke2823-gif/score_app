@@ -175,7 +175,7 @@
 .ms-bar { flex:1; height:5px; border-radius:99px; background:rgba(255,255,255,0.08); overflow:hidden; }
 .ms-bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg, #a03070, #ff4d65); }
 .ms-num { font-family:"Orbitron",sans-serif; font-size:0.66rem; color:var(--text-secondary); white-space:nowrap; }
-.ms-name { font-size:0.88rem; font-weight:bold; line-height:1.35; word-break:auto-phrase; text-wrap:pretty; }
+.ms-name { font-size:0.88rem; font-weight:bold; line-height:1.35; overflow-wrap:anywhere; text-wrap:pretty; } /* 行は埋まるまで書く。最後の行が1、2文字だけになるときは前の行と均す */
 .ms-side { flex-shrink:0; width:var(--sw); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:0; border:none; border-left:2px dashed rgba(255,255,255,0.32);
   background:transparent; color:inherit; font:inherit; cursor:default; }
 .ms-row.ready .ms-side { border-left-color:rgba(255,138,154,0.75); cursor:pointer; background:linear-gradient(180deg, rgba(255,77,101,0.25), rgba(160,48,112,0.25)); animation:msGlow 1.6s ease-in-out infinite; }
