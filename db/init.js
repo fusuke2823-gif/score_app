@@ -304,6 +304,8 @@ const initDB = async () => {
       ALTER TABLE gacha_pools ADD COLUMN IF NOT EXISTS entry_cond JSONB;
       -- true ならこのガチャではGP交換をしない
       ALTER TABLE gacha_pools ADD COLUMN IF NOT EXISTS no_gp_exchange BOOLEAN NOT NULL DEFAULT FALSE;
+      -- 復刻：元のガチャ（設定をコピーした別のガチャとして開くので、引いた記録・回数制限は別々になる。復刻の復刻も元は最初のガチャ）
+      ALTER TABLE gacha_pools ADD COLUMN IF NOT EXISTS rerun_of INTEGER REFERENCES gacha_pools(id) ON DELETE SET NULL;
       ALTER TABLE scores ADD COLUMN IF NOT EXISTS is_anonymous BOOLEAN DEFAULT FALSE;
 
       ALTER TABLE users ADD COLUMN IF NOT EXISTS is_internal BOOLEAN NOT NULL DEFAULT FALSE;

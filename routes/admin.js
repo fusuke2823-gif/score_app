@@ -1531,7 +1531,7 @@ router.put('/gacha/settings', async (req, res) => {
 router.get('/gacha/pools/stats', async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT gp.id, gp.name,
+      `SELECT gp.id, gp.name, gp.rerun_of,
               COUNT(CASE WHEN l.pull_type='single' THEN 1 END)::int AS single_count,
               COUNT(CASE WHEN l.pull_type='multi'  THEN 1 END)::int AS multi_count,
               (COUNT(CASE WHEN l.pull_type='single' THEN 1 END) +
@@ -1539,7 +1539,7 @@ router.get('/gacha/pools/stats', async (req, res) => {
        FROM gacha_pools gp
        LEFT JOIN gacha_pull_logs l ON l.pool_id = gp.id
        WHERE gp.id != 2
-       GROUP BY gp.id, gp.name
+       GROUP BY gp.id, gp.name, gp.rerun_of
        ORDER BY gp.order_index ASC, gp.id ASC`
     );
     res.json(result.rows);
@@ -1554,16 +1554,49 @@ router.get('/gacha/pools', async (req, res) => {
     const result = await pool.query(
       `SELECT gp.id, gp.name, gp.description, gp.image_url, gp.is_active, gp.order_index, gp.created_at,
               gp.start_at, gp.end_at, gp.side, gp.ss_rate::float AS ss_rate, gp.s_rate::float AS s_rate, gp.single_cost, gp.multi_cost, gp.last_guarantee, gp.last_unowned, gp.pull_types, gp.pull_limit, gp.entry_cond, gp.no_gp_exchange,
+              gp.rerun_of, src.name AS rerun_of_name, src.start_at AS rerun_of_start,
+              (SELECT COUNT(*)::int FROM gacha_pools r WHERE r.rerun_of = gp.id) AS rerun_count,
               COUNT(gpi.icon_id)::int AS icon_count
        FROM gacha_pools gp
+       LEFT JOIN gacha_pools src ON src.id = gp.rerun_of
        LEFT JOIN gacha_pool_icons gpi ON gp.id = gpi.pool_id
-       GROUP BY gp.id
+       GROUP BY gp.id, src.id
        ORDER BY gp.order_index ASC, gp.id ASC`
     );
     res.json(result.rows);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'サーバーエラー' });
+  }
+});
+
+// 復刻：設定・アイコン・ピックアップ・画像をコピーした新しいガチャを作る（引いた記録と回数制限は別々になる）。
+// 復刻の復刻でも、元は最初のガチャにする
+router.post('/gacha/pools/:id/rerun', async (req, res) => {
+  const { name, start_at, end_at } = req.body || {};
+  if (!name || !String(name).trim()) return res.status(400).json({ error: 'ガチャ名を入力してください' });
+  if (start_at && end_at && new Date(start_at) >= new Date(end_at)) return res.status(400).json({ error: '終了は開始より後にしてください' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const src = (await client.query('SELECT * FROM gacha_pools WHERE id=$1', [req.params.id])).rows[0];
+    if (!src) { await client.query('ROLLBACK'); return res.status(404).json({ error: '見つかりません' }); }
+    const r = (await client.query(
+      `INSERT INTO gacha_pools (name, description, image_url, is_active, order_index, start_at, end_at, side, ss_rate, s_rate, single_cost, multi_cost,
+         last_guarantee, last_unowned, pull_types, pull_limit, entry_cond, no_gp_exchange, rerun_of)
+       VALUES ($1,$2,$3,TRUE,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *`,
+      [String(name).trim().slice(0, 100), src.description, src.image_url, src.order_index, start_at || null, end_at || null, src.side, src.ss_rate, src.s_rate,
+        src.single_cost, src.multi_cost, src.last_guarantee, src.last_unowned, src.pull_types, src.pull_limit, src.entry_cond, src.no_gp_exchange, src.rerun_of || src.id])).rows[0];
+    await client.query('INSERT INTO gacha_pool_icons (pool_id, icon_id) SELECT $1, icon_id FROM gacha_pool_icons WHERE pool_id=$2', [r.id, src.id]);
+    await client.query('INSERT INTO gacha_pool_pickups (pool_id, icon_id) SELECT $1, icon_id FROM gacha_pool_pickups WHERE pool_id=$2', [r.id, src.id]);
+    await client.query('COMMIT');
+    res.json({ message: '復刻のガチャを作りました', pool: r });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error(err);
+    res.status(500).json({ error: 'サーバーエラー' });
+  } finally {
+    client.release();
   }
 });
 

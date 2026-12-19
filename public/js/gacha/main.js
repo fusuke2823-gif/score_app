@@ -82,6 +82,8 @@ const ENTRY_LOCK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="no
 const CHECK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 // 10連の最後の1枚が未所持確定のガチャに付ける札のしるし（新しいものの印のきらめき）
 const UNOWNED_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z"/><path d="M19 15l.9 2.3 2.3.9-2.3.9L19 21.4l-.9-2.3-2.3-.9 2.3-.9z"/></svg>';
+// 復刻（前に開いたガチャをもう一度）：くるっと戻る矢印
+const RERUN_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>';
 const isLocked = p => !!(p && p.entry && !p.entry.met && !p.entry.admin_pass);
 function renderEntryBox(p) {
   let el = document.getElementById('gx-entry');
@@ -261,7 +263,7 @@ function poolBannerHTML(p, idx) {
       ${poolTimeChip(p.end_at)}
       <div class="pool-bottom">
         <div style="min-width:0;flex:1">
-          ${isLocked(p) || p.last_unowned ? `<div class="pool-tags">${isLocked(p) ? `<span class="pool-lock">${ENTRY_LOCK_SVG}${t('gacha.locked')}</span>` : ''}${p.last_unowned ? `<span class="pool-unowned">${UNOWNED_SVG}${t('gacha.unowned')}</span>` : ''}</div>` : ''}
+          ${isLocked(p) || p.last_unowned || p.is_rerun ? `<div class="pool-tags">${p.is_rerun ? `<span class="pool-rerun">${RERUN_SVG}${t('gacha.rerun')}</span>` : ''}${isLocked(p) ? `<span class="pool-lock">${ENTRY_LOCK_SVG}${t('gacha.locked')}</span>` : ''}${p.last_unowned ? `<span class="pool-unowned">${UNOWNED_SVG}${t('gacha.unowned')}</span>` : ''}</div>` : ''}
           <div class="pool-name">${escHtml(p.name)}</div>
           ${p.description ? `<div class="pool-desc">${escHtml(p.description)}</div>` : ''}
         </div>
@@ -300,7 +302,7 @@ function renderPoolSelector(pools) {
       <span class="gx-ptab-thumb" style="background-image:${bg}">${!p.image_url && (p.pickup_icons || []).length
         ? `<span class="gx-ptab-icons">${ptabSlicesHTML(p.pickup_icons.slice(0, 3))}${p.pickup_icons.length > 3 ? `<em>+${p.pickup_icons.length - 3}</em>` : ''}</span>`
         : !p.image_url ? `<span class="gx-ptab-mark">${uiIcon('sparkle', 22)}</span>` : ''}</span>
-      <span class="gx-ptab-name">${isLocked(p) ? `<i class="gx-ptab-lock">${ENTRY_LOCK_SVG}</i>` : ''}${escHtml(p.name)}</span>
+      <span class="gx-ptab-name">${p.is_rerun ? `<i class="gx-ptab-rerun">${t('gacha.rerun')}</i>` : ''}${isLocked(p) ? `<i class="gx-ptab-lock">${ENTRY_LOCK_SVG}</i>` : ''}${escHtml(p.name)}</span>
     </button>`;
   }).join('');
   selectPool(pools[0].id);

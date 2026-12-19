@@ -97,6 +97,7 @@ router.get('/pools', optionalAuth, async (req, res) => {
       `SELECT gp.id, gp.name, gp.description, gp.image_url, gp.order_index,
               gp.start_at, gp.end_at, gp.ss_rate::float AS ss_rate, gp.s_rate::float AS s_rate, gp.single_cost, gp.multi_cost, gp.last_guarantee, gp.last_unowned,
               gp.pull_types, gp.pull_limit, gp.entry_cond, gp.no_gp_exchange,
+              gp.rerun_of IS NOT NULL AS is_rerun,
               COUNT(DISTINCT gpi.icon_id)::int AS icon_count,
               COALESCE(
                 (SELECT json_agg(jsonb_build_object('id', gi.id, 'name', gi.name, 'image_url', gi.image_url) ORDER BY gi.id)

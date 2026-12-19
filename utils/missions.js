@@ -135,7 +135,8 @@ async function seasonMissions(db, userId) {
 // 累計：数字が大きくなっていくもの。達成して受け取っていない段階はすべて、まだの段階は次の1つだけ出す
 //   ・ライバルを○人登録する（今登録している人数で数える。解除して登録し直しても、同じ段階は1回だけ）
 //   ・累計ログイン○日（デイリーバトルを受け取った日数 users.total_login_days）。7日、25日、そのあとは25日ごとにずっと
-//   ・ランクボードに登録する（新規登録ボーナス。以前は登録したときに渡していた。それより前からいる人は受け取り済みにしてある：db/init.js）
+//   ・初めてスコアを投稿する（新規登録ボーナス。承認されたスコアで数える。キーは「ランクボードに登録する」だったころの total:reg のまま。
+//     以前は登録したときに渡していた。それより前からいる人は受け取り済みにしてある：db/init.js）
 //   ・アイコンガチャを○回引く（10連は10回。gacha_pull_logs）。報酬は称号で、段階と名前は GACHA_TITLES に足していく
 const REGISTER_PT = 300;
 const RIVAL_STEPS = [1, 2, 3, 4, 5];
@@ -147,15 +148,16 @@ const GACHA_TITLES = { 2000: '10天井分回した', 5000: '本物のガチャ�
 const GACHA_STEPS = Object.keys(GACHA_TITLES).map(Number).sort((a, b) => a - b);
 const gachaTitle = n => GACHA_TITLES[n];
 async function totalMissions(db, userId) {
-  const [u, rv, gc, gotR] = await Promise.all([
+  const [u, rv, gc, gotR, firstR] = await Promise.all([
     db.query('SELECT total_login_days FROM users WHERE id = $1', [userId]),
     db.query('SELECT COUNT(*)::int AS n FROM rivals WHERE user_id = $1', [userId]),
     db.query(`SELECT COALESCE(SUM(CASE WHEN pull_type = 'multi' THEN 10 ELSE 1 END), 0)::int AS n FROM gacha_pull_logs WHERE user_id = $1`, [userId]),
     db.query(`SELECT mission_key FROM mission_claims WHERE user_id = $1 AND mission_key LIKE 'total:%'`, [userId]),
+    db.query('SELECT EXISTS (SELECT 1 FROM scores WHERE user_id = $1 AND approved_score IS NOT NULL) AS ok', [userId]),
   ]);
   const claimed = new Set(gotR.rows.map(r => r.mission_key));
   const out = [];
-  if (!claimed.has('total:reg')) out.push({ key: 'total:reg', name: 'ランクボードに登録する', cur: 1, max: 1, done: true, rw: { pt: REGISTER_PT } });
+  if (!claimed.has('total:reg')) { const ok = firstR.rows[0].ok; out.push({ key: 'total:reg', name: '初めてスコアを投稿する', cur: ok ? 1 : 0, max: 1, done: ok, rw: { pt: REGISTER_PT } }); }
   // 段階のあるもの：達成したものはすべて、まだのものは次の1つだけ
   const series = (kind, steps, n, name, rw) => {
     for (const s of steps) {

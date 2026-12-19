@@ -31,7 +31,7 @@ router.post('/register', async (req, res) => {
       [user_code, hash, user_code]
     );
     const user = result.rows[0];
-    // 新規登録ボーナスはミッション（累計「ランクボードに登録する」）から受け取る（utils/missions.js）
+    // 新規登録ボーナスはミッション（累計「初めてスコアを投稿する」）から受け取る（utils/missions.js）
     if (isInternal) {
       await pool.query('UPDATE users SET is_internal = TRUE WHERE id = $1', [user.id]);
     }
@@ -302,7 +302,7 @@ router.post('/google/register', async (req, res) => {
       [username, '', oshi_character || null, google_id, twitter_username || null, youtube_channel || null]
     );
     const user = result.rows[0];
-    // 新規登録ボーナスはミッション（累計「ランクボードに登録する」）から受け取る（utils/missions.js）
+    // 新規登録ボーナスはミッション（累計「初めてスコアを投稿する」）から受け取る（utils/missions.js）
     if (isInternal) {
       await pool.query('UPDATE users SET is_internal = TRUE WHERE id = $1', [user.id]);
     }

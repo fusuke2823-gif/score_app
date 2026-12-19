@@ -92,8 +92,10 @@
 .pool-tags { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px; }
 .pool-unowned { display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:99px; font-size:0.7rem; font-weight:bold; background:rgba(0,0,0,0.6); border:1px solid rgba(255,210,74,0.65); color:#ffe08a; }
 .pool-lock { display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:99px; font-size:0.7rem; font-weight:bold; background:rgba(0,0,0,0.6); border:1px solid rgba(255,107,128,0.6); color:#ffb3bf; }
+.pool-rerun { display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:99px; font-size:0.7rem; font-weight:bold; background:rgba(0,0,0,0.6); border:1px solid rgba(94,226,255,0.65); color:#aef0ff; }
 .gx-ptab-lock { display:inline-flex; vertical-align:-2px; margin-right:3px; color:#ffb3bf; font-style:normal; }
 .gx-ptab-lock svg { width:11px; height:11px; }
+.gx-ptab-rerun { display:inline-block; margin-right:4px; padding:0 5px; border-radius:4px; font-style:normal; font-size:0.62rem; font-weight:bold; line-height:1.5; vertical-align:1px; color:#06202c; background:#7fe6ff; }
 .gx-pull-limit b { color:#ffd24a; }
 .gacha-btn-single .gbtn-cost, .gbtn-cost.gbtn-single { color:#ffd9de; text-shadow:0 0 4px #ff3355, 0 0 10px rgba(255,51,85,0.8), 0 0 18px rgba(255,51,85,0.45); }
 .gacha-btn-multi .gbtn-cost, .gbtn-cost.gbtn-multi { color:#ffe9a8; text-shadow:0 0 4px #d9a520, 0 0 10px rgba(255,200,60,0.75), 0 0 18px rgba(255,190,40,0.4); }
