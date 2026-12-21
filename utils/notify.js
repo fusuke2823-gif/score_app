@@ -63,9 +63,9 @@ const TEXT = {
     test: () => ({ title: 'テスト通知', body: '通知は正しく届いています' }),
     event_open: d => ({ title: '受付が始まりました', body: `${names(d)}のスコア受付が始まりました。締め切り：${fmtDate(d.end)}` }),
     deadline: d => ({ title: '締め切りまであと1日', body: `${names(d)}はまだ投稿していません。締め切り：${fmtDate(d.end)}` }),
-    score_ok: d => ({ title: 'スコアが承認されました', body: `「${d.event}」${d.attribute}属性 ${num(d.score)}。ランキングに載りました` }),
-    score_ng: d => ({ title: 'スコアが承認されませんでした', body: `「${d.event}」${d.attribute}属性${d.note ? `：${d.note}` : ''}。内容を確かめて、もう一度投稿してください` }),
-    result: d => ({ title: '結果が出ました', body: `「${d.event}」${d.rank}位（${d.participants}人中）。${num(d.points)}pt を受け取りました${d.rv ? `。ライバル${d.rv.n}人中${d.rv.w}人に勝ちました` : ''}` }),
+    score_ok: d => ({ title: 'スコアが承認されました', body: `「${d.event}」${d.attribute === 'SP' ? '' : `${d.attribute}属性`} ${num(d.score)}。ランキングに載りました` }),
+    score_ng: d => ({ title: 'スコアが承認されませんでした', body: `「${d.event}」${d.attribute === 'SP' ? '' : `${d.attribute}属性`}${d.note ? `：${d.note}` : ''}。内容を確かめて、もう一度投稿してください` }),
+    result: d => ({ title: '結果が出ました', body: `「${d.event}」${d.rank}位（${d.participants}人中）。${d.sp != null ? `${num(d.sp)}SP` : `${num(d.points)}pt`} を受け取りました${d.rv ? `。ライバル${d.rv.n}人中${d.rv.w}人に勝ちました` : ''}` }),
     rival: d => ({ title: 'ライバルに抜かれました', body: `「${d.event}」で${d.rival}さんに抜かれました。受付が終わるまでに抜き返そう` }),
     season: d => ({ title: `${d.season}が終わりました`, body: `最終ランク ${d.rank === 'Legend' ? 'LEGEND' : d.rank}。報酬 ${num(d.points)}pt${d.title ? `と称号「${d.title}」` : ''}${d.mission ? 'はミッションから受け取れます' : 'を受け取りました'}` }),
   },
@@ -73,9 +73,9 @@ const TEXT = {
     test: () => ({ title: '測試通知', body: '通知已正確送達' }),
     event_open: d => ({ title: '開始受理', body: `${names(d, 'zh')} 開始受理分數。截止：${fmtDate(d.end)}` }),
     deadline: d => ({ title: '距離截止還有1天', body: `${names(d, 'zh')} 尚未投稿。截止：${fmtDate(d.end)}` }),
-    score_ok: d => ({ title: '分數已通過審核', body: `「${zhName(d.event)}」${d.attribute}屬性 ${num(d.score)}。已登上排行榜` }),
-    score_ng: d => ({ title: '分數未通過審核', body: `「${zhName(d.event)}」${d.attribute}屬性${d.note ? `：${d.note}` : ''}。請確認內容後再次投稿` }),
-    result: d => ({ title: '結果已公布', body: `「${zhName(d.event)}」第${d.rank}名（共${d.participants}人）。已獲得 ${num(d.points)}pt${d.rv ? `。贏過了${d.rv.n}位勁敵中的${d.rv.w}位` : ''}` }),
+    score_ok: d => ({ title: '分數已通過審核', body: `「${zhName(d.event)}」${d.attribute === 'SP' ? '' : `${d.attribute}屬性`} ${num(d.score)}。已登上排行榜` }),
+    score_ng: d => ({ title: '分數未通過審核', body: `「${zhName(d.event)}」${d.attribute === 'SP' ? '' : `${d.attribute}屬性`}${d.note ? `：${d.note}` : ''}。請確認內容後再次投稿` }),
+    result: d => ({ title: '結果已公布', body: `「${zhName(d.event)}」第${d.rank}名（共${d.participants}人）。已獲得 ${d.sp != null ? `${num(d.sp)}SP` : `${num(d.points)}pt`}${d.rv ? `。贏過了${d.rv.n}位勁敵中的${d.rv.w}位` : ''}` }),
     rival: d => ({ title: '被勁敵超越了', body: `在「${zhName(d.event)}」被${d.rival}超越了。在截止前超越回去吧` }),
     season: d => ({ title: `${zhSeason(d.season)}已結束`, body: `最終段位 ${d.rank === 'Legend' ? 'LEGEND' : d.rank}。${d.mission ? '可從任務領取' : '已獲得'}獎勵 ${num(d.points)}pt${d.title ? `與稱號「${d.title}」` : ''}` }),
   },
@@ -240,7 +240,7 @@ async function noticeRivalOvertake(client, before, scoreId) {
   if (!countable(now)) return;
   const ev = (await client.query(
     `SELECT id, name FROM events WHERE id = $1 AND is_active = TRUE AND (submission_start IS NULL OR submission_start <= NOW())
-       AND (submission_end IS NULL OR submission_end > NOW())`, [now.event_id]
+       AND (submission_end IS NULL OR submission_end > NOW()) AND event_type <> 'sp'`, [now.event_id] // SPイベントは高い順とは限らないので出さない
   )).rows[0];
   if (!ev) return;
   const watchers = (await client.query('SELECT user_id FROM rivals WHERE rival_id = $1', [now.user_id])).rows.map(r => r.user_id);

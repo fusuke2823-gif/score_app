@@ -790,6 +790,13 @@ function rankImgSrc(rank) {
   return `/img/${RANK_IMG[r] || `rank_${r}`}.webp`;
 }
 
+// SPイベントの札の文（空ならルールから作る）
+// SPイベントの見出しの印：どの恒常イベントの種類で遊ぶか（例：SP · SCORE ATTACK EX）
+const SP_BASE_TAG = { score_attack: 'SCORE ATTACK', score_attack_ex: 'SCORE ATTACK EX', seraph: 'ENCOUNTER' };
+function spTypeTag(e) { return `SP · ${SP_BASE_TAG[e.sp_base] || SP_BASE_TAG.score_attack}`; }
+function spChipText(e) {
+  return e.sp_label || (e.sp_rule === 'near' ? `ニアピン ${Number(e.sp_target || 0).toLocaleString()}` : e.sp_rule === 'low' ? 'ロースコア' : 'SP');
+}
 function attrBadge(attr, small = false) {
   return `<span class="attr-badge attr-${escHtml(attr)}${small ? ' small' : ''}">${escHtml(t('attr.' + attr) || attr)}</span>`;
 }
@@ -929,6 +936,7 @@ function renderNav() {
                  <div class="nm-name">${escHtml(user.username)}</div>
                  <div class="nm-bar"><i>pt</i><span id="nm-pt">-</span></div>
                  <div class="nm-bar"><i class="gp">GP</i><span id="nm-gp">-</span></div>
+                 <div class="nm-bar" id="nm-sp-bar" style="display:none"><i class="sp">SP</i><span id="nm-sp">-</span></div>
                </div>
                <span id="nav-gacha-mobile" style="display:contents"></span>
              </div>`
@@ -1027,6 +1035,9 @@ function loadNavMenu() {
     const pt = document.getElementById('nm-pt'), gp = document.getElementById('nm-gp');
     if (pt) pt.textContent = num(d.points);
     if (gp) gp.textContent = num(d.gp);
+    // SP は持っているときだけ出す
+    const spBar = document.getElementById('nm-sp-bar');
+    if (spBar) { spBar.style.display = d.sp > 0 ? '' : 'none'; document.getElementById('nm-sp').textContent = num(d.sp); }
   }).catch(() => { _nmLoadedAt = 0; });
   const art = document.getElementById('nm-gacha-art');
   if (art && !art.dataset.loaded) {
@@ -1423,9 +1434,10 @@ function ntText(n) {
     case 'event_open': return { icon: 'event_open', title: t('nt.event_open'), sub: t('nt.event_open_s', evs, ntDate(d.end)) };
     case 'deadline': return { icon: 'deadline', title: t('nt.deadline'), sub: t('nt.deadline_s', evs, ntDate(d.end)) };
     case 'score': return d.ok
-      ? { icon: 'score_ok', title: t('nt.score_ok'), sub: t('nt.score_ok_s', eventLabel(d.event), d.attribute, num(d.score)) }
-      : { icon: 'score_ng', title: t('nt.score_ng'), sub: t('nt.score_ng_s', eventLabel(d.event), d.attribute, d.note ? `：${d.note}` : '') };
-    case 'result': return { icon: 'result', title: t('nt.result'), sub: t('nt.result_s', eventLabel(d.event), d.rank, d.participants, num(d.points)) + (d.rv ? t('nt.result_rv', d.rv.n, d.rv.w) : '') };
+      ? { icon: 'score_ok', title: t('nt.score_ok'), sub: d.attribute === 'SP' ? `「${eventLabel(d.event)}」 ${num(d.score)}` : t('nt.score_ok_s', eventLabel(d.event), d.attribute, num(d.score)) }
+      : { icon: 'score_ng', title: t('nt.score_ng'), sub: d.attribute === 'SP' ? `「${eventLabel(d.event)}」${d.note ? `：${d.note}` : ''}` : t('nt.score_ng_s', eventLabel(d.event), d.attribute, d.note ? `：${d.note}` : '') };
+    // SPイベントの結果は pt ではなく SP（data.sp）
+    case 'result': return { icon: 'result', title: t('nt.result'), sub: t('nt.result_s', eventLabel(d.event), d.rank, d.participants, d.sp != null ? num(d.sp) : num(d.points)).replace(/pt$/, d.sp != null ? 'SP' : 'pt') + (d.rv ? t('nt.result_rv', d.rv.n, d.rv.w) : '') };
     case 'rival': return { icon: 'rival', title: t('nt.rival'), sub: t('nt.rival_s', eventLabel(d.event), d.rival) };
     case 'season': return { icon: 'season', title: t('nt.season', seasonLabel(d.season)), sub: t('nt.season_s', d.rank === 'Legend' ? 'LEGEND' : d.rank, num(d.points), d.title ? t('nt.season_title', d.title) : '') };
   }

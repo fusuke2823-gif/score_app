@@ -4,6 +4,7 @@ const pool = require('../db/index');
 const { authenticateToken, optionalAuth } = require('../middleware/auth');
 const { frameByClass, getFrameStats, condProgress } = require('../utils/frames');
 const { seasonByKey } = require('../utils/seasons');
+const { SP_EX_SP, SP_EX_PT, addSp } = require('../utils/sp');
 
 // 購入可能な称号一覧（ログイン不要）
 router.get('/titles', async (req, res) => {
@@ -80,7 +81,7 @@ router.get('/frames/available', authenticateToken, async (req, res) => {
 router.get('/my', authenticateToken, async (req, res) => {
   try {
     const userResult = await pool.query(
-      'SELECT points, equipped_title_id, equipped_internal_title_id, equipped_frame_id FROM users WHERE id = $1',
+      'SELECT points, sp, equipped_title_id, equipped_internal_title_id, equipped_frame_id FROM users WHERE id = $1',
       [req.user.id]
     );
     const user = userResult.rows[0];
@@ -105,6 +106,7 @@ router.get('/my', authenticateToken, async (req, res) => {
 
     res.json({
       points: user.points,
+      sp: user.sp,
       equipped_title_id: user.equipped_title_id,
       equipped_internal_title_id: user.equipped_internal_title_id,
       equipped_frame_id: user.equipped_frame_id,
@@ -314,6 +316,45 @@ router.get('/my/internal-equip', authenticateToken, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'サーバーエラー' });
+  }
+});
+
+// ===== SP（SP のタブ） =====
+// 交換のレートと、自分の SP の履歴（新しい順）
+router.get('/sp', authenticateToken, async (req, res) => {
+  try {
+    const [u, h] = await Promise.all([
+      pool.query('SELECT sp FROM users WHERE id = $1', [req.user.id]),
+      pool.query('SELECT amount, reason, created_at FROM sp_history WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 30', [req.user.id]),
+    ]);
+    res.json({ sp: u.rows[0]?.sp || 0, rate: { sp: SP_EX_SP, pt: SP_EX_PT }, history: h.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'サーバーエラー' });
+  }
+});
+
+// SP を pt に交換（units 口。1口 = SP_EX_SP で SP_EX_PT）
+router.post('/sp/exchange', authenticateToken, async (req, res) => {
+  const units = Number(req.body?.units);
+  if (!Number.isInteger(units) || units < 1 || units > 100000) return res.status(400).json({ error: '交換する数を選んでください' });
+  const cost = units * SP_EX_SP, gain = units * SP_EX_PT;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const u = (await client.query('SELECT sp, points FROM users WHERE id = $1 FOR UPDATE', [req.user.id])).rows[0];
+    if (!u || u.sp < cost) { await client.query('ROLLBACK'); return res.status(400).json({ error: `SPが不足しています（必要: ${cost}SP）` }); }
+    await addSp(client, req.user.id, -cost, `ptに交換（${gain.toLocaleString('ja-JP')}pt）`);
+    await client.query('UPDATE users SET points = points + $1 WHERE id = $2', [gain, req.user.id]);
+    await client.query('INSERT INTO point_history (user_id, amount, reason) VALUES ($1, $2, $3)', [req.user.id, gain, `SPから交換（${cost}SP）`]);
+    await client.query('COMMIT');
+    res.json({ message: `${cost.toLocaleString('ja-JP')}SP を ${gain.toLocaleString('ja-JP')}pt に交換しました`, sp: u.sp - cost, points: u.points + gain });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error(err);
+    res.status(500).json({ error: 'サーバーエラー' });
+  } finally {
+    client.release();
   }
 });
 

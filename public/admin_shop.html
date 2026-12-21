@@ -525,6 +525,14 @@
           </div>
         </div>
         <div class="form-group">
+          <label class="form-label">通貨</label>
+          <select class="form-input" id="pool-currency" style="max-width:260px">
+            <option value="">pt（通常のガチャ）</option>
+            <option value="sp">SP（SPガチャ）</option>
+          </select>
+          <div class="form-hint">SPガチャ：単発のみ 100SP・SS/SSR の未所持から1枚・GPなし。作ったあとは変えられません</div>
+        </div>
+        <div class="form-group">
           <label class="form-label">表/裏</label>
           <select class="form-input" id="pool-side" style="max-width:120px">
             <option value="表">表</option>
@@ -1046,6 +1054,7 @@ let _allIcons = [];
 let _pickupSet = new Set();
 let _currentPoolTab = '表';
 let _editPoolId = null;
+let _editPoolIsSp = false; // SPガチャ：出るものは SS・SSR だけ、引き方・確率は決まり
 
 function switchPoolTab(side) {
   _currentPoolTab = side;
@@ -1109,7 +1118,7 @@ async function loadPools() {
       <div style="border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;background:var(--bg-primary)">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
           <div style="min-width:0">
-            <div style="font-weight:bold;font-size:0.95rem">${escHtml(p.name)}
+            <div style="font-weight:bold;font-size:0.95rem">${p.currency === 'sp' ? '<span class="sp-chip" style="margin-right:6px">SP</span>' : ''}${escHtml(p.name)}
               ${p.is_active ? '' : '<span style="font-size:0.72rem;color:var(--text-muted);margin-left:6px">非表示</span>'}
               <span style="font-size:0.72rem;font-weight:normal;margin-left:6px;padding:1px 6px;border-radius:4px;${poolStatusStyle(p.start_at, p.end_at)}">${poolStatusLabel(p.start_at, p.end_at)}</span>
             </div>
@@ -1138,6 +1147,7 @@ function formatDatetimeJST(dt) {
 }
 // 標準から変えている確率・コスト・確定を札で出す（変えていなければ何も出さない）
 function poolOverrideChips(p) {
+  if (p.currency === 'sp') return `<div style="font-size:0.75rem;margin-top:6px;color:var(--sp)">SPガチャ：単発 100SP・SS/SSR の未所持から1枚${p.pull_limit != null ? `・1人${p.pull_limit}回まで` : ''}</div>`;
   const c = [];
   if (p.ss_rate != null) c.push(`SS ${+p.ss_rate}%`);
   if (p.s_rate != null) c.push(`S ${+p.s_rate}%`);
@@ -1184,7 +1194,9 @@ async function createPool() {
   if (!name) { showToast('ガチャ名を入力してください', 'error'); return; }
   try {
     const side = document.getElementById('pool-side').value;
-    await apiFetch('/admin/gacha/pools', { method: 'POST', body: JSON.stringify({ name, description: desc, order_index: parseInt(order)||0, start_at, end_at, side }) });
+    const currency = document.getElementById('pool-currency').value;
+    await apiFetch('/admin/gacha/pools', { method: 'POST', body: JSON.stringify({ name, description: desc, order_index: parseInt(order)||0, start_at, end_at, side, currency }) });
+    document.getElementById('pool-currency').value = '';
     showToast('作成しました');
     document.getElementById('pool-name').value = '';
     document.getElementById('pool-desc').value = '';
@@ -1341,6 +1353,8 @@ async function openPoolEditModal(poolId, tab = 'basic') {
       apiFetch('/admin/gacha/settings')
     ]);
     const p = pools.find(x => x.id === poolId);
+    _editPoolIsSp = p?.currency === 'sp';
+    document.getElementById('tab-btn-rates').style.display = _editPoolIsSp ? 'none' : '';
     _poolRateBase = base;
     if (p) fillPoolRates(p, base);
     if (p) fillEntryCond(p.entry_cond);
@@ -1554,22 +1568,24 @@ async function loadIconsTab() {
     const selectedSet = new Set(currentIds);
     _pickupSet = new Set();
     pickupIds.forEach(id => _pickupSet.add(id));
-    const rarityOrder = ['SS', 'S', 'A'];
-    const grouped = { SS: [], S: [], A: [] };
+    // SPガチャで選べるのは SS と SSR（討伐ガチャの限定）だけ。ピックアップもなし
+    const rarityOrder = _editPoolIsSp ? ['SS', 'SSR'] : ['SS', 'S', 'A'];
+    const grouped = { SS: [], S: [], A: [], SSR: [] };
     allIcons.forEach(ic => { if (grouped[ic.rarity]) grouped[ic.rarity].push(ic); });
-    const rarityColors = { SS: '#ffd700', S: '#e0c060', A: '#4fc3f7' };
+    const rarityColors = { SS: '#ffd700', S: '#e0c060', A: '#4fc3f7', SSR: '#ff36d6' };
+    document.getElementById('btn-toggle-as').style.display = _editPoolIsSp ? 'none' : '';
     document.getElementById('pool-modal-icons').innerHTML = rarityOrder.map(r => {
       if (!grouped[r].length) return '';
       return `
         <div style="margin-bottom:18px">
-          <div style="font-size:0.82rem;font-weight:bold;color:${rarityColors[r]};margin-bottom:8px">${r}レア${r === 'SS' ? '<span style="font-size:0.7rem;color:var(--text-muted);margin-left:8px">★ = ピックアップ（各0.75%）</span>' : ''}</div>
+          <div style="font-size:0.82rem;font-weight:bold;color:${rarityColors[r]};margin-bottom:8px">${r}レア${r === 'SS' && !_editPoolIsSp ? '<span style="font-size:0.7rem;color:var(--text-muted);margin-left:8px">★ = ピックアップ（各0.75%）</span>' : ''}</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px">
             ${grouped[r].map(ic => `
               <label style="display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:6px;border-radius:8px;border:2px solid ${selectedSet.has(ic.id) ? rarityColors[r] : 'var(--border)'};background:var(--bg-primary);transition:border-color 0.15s;position:relative" onclick="toggleIconCard(this,${ic.id},'${rarityColors[r]}')">
                 <input type="checkbox" data-icon-id="${ic.id}" ${selectedSet.has(ic.id) ? 'checked' : ''} style="display:none">
                 <img src="${escHtml(ic.image_url)}" style="width:52px;height:52px;border-radius:20%;object-fit:cover">
                 <div style="font-size:0.65rem;text-align:center;word-break:break-all;line-height:1.2">${escHtml(ic.name)}</div>
-                ${r === 'SS' ? `<button type="button" data-pu-id="${ic.id}"
+                ${r === 'SS' && !_editPoolIsSp ? `<button type="button" data-pu-id="${ic.id}"
                   onclick="event.stopPropagation();togglePickup(this,${ic.id})"
                   style="margin-top:2px;padding:1px 6px;border-radius:4px;font-size:0.68rem;cursor:pointer;border:1px solid ${_pickupSet.has(ic.id)?'#ffd700':'var(--border)'};background:none;color:${_pickupSet.has(ic.id)?'#ffd700':'var(--text-muted)'}">
                   ${_pickupSet.has(ic.id)?'★PU':'☆PU'}

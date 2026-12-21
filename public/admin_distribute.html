@@ -279,7 +279,21 @@ async function loadExtDistributable() {
       el.innerHTML = '<div class="empty-state"><p>対象イベントがありません</p></div>';
       return;
     }
-    el.innerHTML = events.map(e => `
+    el.innerHTML = events.map(e => e.event_type === 'sp' ? `
+      <div class="dt-row">
+        <div class="dt-head">
+          <span class="dt-no">第${e.event_number}回</span>
+          <span class="sp-chip">SP</span>
+          <strong>${escHtml(e.name)}</strong>
+          <span class="sp-chip">${escHtml(spChipText(e))}</span>
+        </div>
+        <div class="form-hint">順位に応じて 1位 20SP 〜 最下位 0SP を配ります（pt・称号・レートはなし）</div>
+        <div class="dt-actions">
+          <button class="btn btn-secondary btn-sm" onclick="previewDistribution(${e.id})">試算する</button>
+          <button class="btn btn-primary btn-sm" onclick="distributeExtPoints(${e.id}, true)">SP を配布する</button>
+        </div>
+        <div id="dist-preview-${e.id}"></div>
+      </div>` : `
       <div class="dt-row">
         <div class="dt-head">
           <span class="dt-no">第${e.event_number}回</span>
@@ -334,6 +348,19 @@ async function previewDistribution(id) {
     const p = await apiFetch(`/admin/events/${id}/distribution-preview`);
     if (!p.rows.length) { el.innerHTML = '<div class="form-hint">対象のスコアがありません</div>'; return; }
     const n = v => Number(v).toLocaleString('ja-JP');
+    if (p.sp) {
+      const near = p.rows.some(r => r.diff != null);
+      el.innerHTML = `
+        <div style="font-size:0.82rem;margin:4px 0 6px">参加 ${p.participants}人 ／ 配布合計 <b style="color:var(--sp)">${n(p.total)}SP</b></div>
+        <div style="overflow-x:auto;max-height:420px;overflow-y:auto">
+          <table class="table dist-preview-table">
+            <thead><tr><th>順位</th><th>ユーザー</th><th>スコア</th>${near ? '<th>差</th>' : ''}<th>SP</th></tr></thead>
+            <tbody>${p.rows.map(r => `
+              <tr><td>${r.rank}</td><td>${escHtml(r.username)}</td><td>${n(r.score)}</td>${near ? `<td>${n(r.diff)}</td>` : ''}<td style="font-weight:bold;color:var(--sp)">${n(r.sp)}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>`;
+      return;
+    }
     el.innerHTML = `
       <div style="font-size:0.82rem;margin:4px 0 6px">参加 ${p.participants}人 ／ ${p.multiplier > 1 ? `<b style="color:#ffe08a">ポイント${p.multiplier}倍</b> ／ ` : ''}配布合計 <b>${n(p.total)}pt</b> ／ 1人平均 ${n(Math.round(p.total / p.participants))}pt
         ／ 共闘目標 ${p.coop ? `達成率 ${p.coop.progress.toFixed(1)}%（全員に＋${p.coop.bonus}pt）` : 'なし'}</div>
@@ -363,8 +390,8 @@ async function previewDistribution(id) {
 const RANK_ORDER = { S: 0, X: 1, Ex: 2, Legend: 3 };
 const rateKey = v => (v.rate == null ? -Infinity : v.rank === 'S' ? v.rate : v.rate + 1000);
 // 割合の合計を表示（100%以外だとレート全体が上下にずれるので注意を出す）
-async function distributeExtPoints(id) {
-  if (!await showConfirm('ポイントを配布しますか？この操作は1回のみ実行できます。', { danger: true })) return;
+async function distributeExtPoints(id, isSp) {
+  if (!await showConfirm(isSp ? 'SP を配布しますか？この操作は1回のみ実行できます。' : 'ポイントを配布しますか？この操作は1回のみ実行できます。', { danger: true })) return;
   const award_titles = {
     ext_rank1:  document.getElementById(`et-r1-${id}`)?.checked || false,
     ext_rank2:  document.getElementById(`et-r2-${id}`)?.checked || false,

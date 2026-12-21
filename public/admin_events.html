@@ -31,7 +31,7 @@
 .ev-tags { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
 .ev-type, .ev-st, .ev-meta { font-size:0.7rem; padding:2px 8px; border-radius:99px; white-space:nowrap; }
 .ev-type { font-weight:bold; border:1px solid currentColor; }
-.ev-type.sa { color:#ff7a8c; } .ev-type.ex { color:#b98cff; } .ev-type.se { color:#6fc3ff; } .ev-type.md { color:var(--text-muted); }
+.ev-type.sa { color:#ff7a8c; } .ev-type.ex { color:#b98cff; } .ev-type.se { color:#6fc3ff; } .ev-type.md { color:var(--text-muted); } .ev-type.sp { color:#8ee07f; }
 .ev-st { font-weight:bold; background:rgba(255,255,255,0.07); color:var(--text-secondary); }
 .ev-st.open { background:rgba(46,204,113,0.16); color:#5dde8e; }
 .ev-st.soon { background:rgba(243,156,18,0.16); color:#f5b041; }
@@ -234,17 +234,19 @@
       <div class="evm-grid">
         <div class="form-group">
           <label class="form-label">イベント種別</label>
-          <select class="form-input" id="edit-event-type">
+          <select class="form-input" id="edit-event-type" onchange="syncSp('edit-event')">
             <option value="score_attack">スコアアタック</option>
             <option value="seraph">遭遇戦</option>
             <option value="score_attack_ex">スコアタEX</option>
             <option value="media_only">動画・チャートのみ</option>
+            <option value="sp">SP（お遊びルール）</option>
           </select>
         </div>
         <div class="form-group evm-check">
           <label><input type="checkbox" id="edit-event-active"> ランキングに表示する</label>
         </div>
       </div>
+      <div id="edit-event-sp-box"></div>
 
       <div class="evm-sec">投稿期間</div>
       <div class="evm-grid">
@@ -372,13 +374,15 @@
       </div>
       <div class="form-group">
         <label class="form-label">イベント種別</label>
-        <select class="form-input" id="event-type">
+        <select class="form-input" id="event-type" onchange="syncSp('event')">
           <option value="score_attack">スコアアタック</option>
           <option value="seraph">遭遇戦</option>
           <option value="score_attack_ex">スコアタEX</option>
           <option value="media_only">動画・チャートのみ</option>
+          <option value="sp">SP（お遊びルール）</option>
         </select>
       </div>
+      <div id="event-sp-box"></div>
 
       <div class="evm-sec">投稿期間</div>
       <div class="evm-grid">
@@ -486,7 +490,66 @@ document.querySelectorAll('input[name="dpep"]').forEach(r => {
 });
 
 // ===== イベント管理 =====
-const EV_TYPE = { score_attack: ['スコアアタック', 'sa'], score_attack_ex: ['スコアタEX', 'ex'], seraph: ['遭遇戦', 'se'], media_only: ['動画・チャートのみ', 'md'] };
+const EV_TYPE = { score_attack: ['スコアアタック', 'sa'], score_attack_ex: ['スコアタEX', 'ex'], seraph: ['遭遇戦', 'se'], media_only: ['動画・チャートのみ', 'md'], sp: ['SP', 'sp'] };
+const SP_RULE = { high: '縛り（高い順）', near: 'ニアピン（目標に近い順）', low: 'ロースコア（倒したうえで低い順）' };
+// SPイベントの設定欄（作成・編集で共通。prefix は 'event' か 'edit-event'）
+function spBoxHtml(prefix) {
+  return `<div class="evm-sec">SP のルール</div>
+    <div class="evm-grid">
+      <div class="form-group">
+        <label class="form-label">使う恒常イベントの種類</label>
+        <select class="form-input" id="${prefix}-sp-base">
+          <option value="score_attack">スコアアタック</option>
+          <option value="score_attack_ex">スコアタEX</option>
+          <option value="seraph">遭遇戦</option>
+        </select>
+        <div class="form-hint">どのイベントで遊ぶ SP か。カード・ランキング・投稿の見出しに出ます（リザルト画像の照合にも使います）</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ルール</label>
+        <select class="form-input" id="${prefix}-sp-rule" onchange="syncSp('${prefix}')">
+          ${Object.entries(SP_RULE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="${prefix}-sp-label-l">札の文</label>
+        <input class="form-input" id="${prefix}-sp-label" maxlength="40" placeholder="例：AI操作">
+        <div class="form-hint" id="${prefix}-sp-label-h"></div>
+      </div>
+      <div class="form-group" id="${prefix}-sp-target-g">
+        <label class="form-label">目標の点数</label>
+        <input class="form-input" type="number" id="${prefix}-sp-target" min="1" step="1" placeholder="例：1500000">
+      </div>
+    </div>
+    <div class="form-hint" style="margin:-8px 0 14px">SP は属性なし（1人1つ）で、レート・シーズン・戦績グラフには入りません</div>`;
+}
+// SP を選んだときだけ SP の欄を出し、計算・戦績グラフの欄は隠す
+function syncSp(prefix) {
+  const isSp = document.getElementById(`${prefix}-type`).value === 'sp';
+  const box = document.getElementById(`${prefix}-sp-box`);
+  if (isSp && !box.innerHTML) box.innerHTML = spBoxHtml(prefix);
+  box.style.display = isSp ? '' : 'none';
+  // 「計算」「戦績グラフ」の見出しから次の見出しまでを隠す
+  let hide = false;
+  for (const el of box.parentElement.children) {
+    if (el === box) continue;
+    if (el.classList.contains('evm-sec')) hide = isSp && ['計算', '戦績グラフ'].includes(el.textContent.trim());
+    el.style.display = hide ? 'none' : ''; // .evm-grid は display を持つので hidden では消えない
+  }
+  if (!isSp) return;
+  const rule = document.getElementById(`${prefix}-sp-rule`).value;
+  document.getElementById(`${prefix}-sp-target-g`).hidden = rule !== 'near';
+  document.getElementById(`${prefix}-sp-label-l`).textContent = rule === 'high' ? '縛りの中身（札の文）' : '札の文（空なら自動）';
+  document.getElementById(`${prefix}-sp-label-h`).textContent = rule === 'high' ? 'カードの札にそのまま出ます' : rule === 'near' ? '空なら「ニアピン 目標の点数」' : '空なら「ロースコア」';
+}
+const spBody = prefix => document.getElementById(`${prefix}-type`).value !== 'sp' ? {} : {
+  sp_rule: document.getElementById(`${prefix}-sp-rule`).value,
+  sp_label: document.getElementById(`${prefix}-sp-label`).value,
+  sp_target: document.getElementById(`${prefix}-sp-target`).value || null,
+  sp_base: document.getElementById(`${prefix}-sp-base`).value,
+};
+// 札に出す文（空ならルールから作る）
+const spChip = e => e.sp_label || (e.sp_rule === 'near' ? `ニアピン ${Number(e.sp_target || 0).toLocaleString()}` : e.sp_rule === 'low' ? 'ロースコア' : 'SP');
 const fmtMD = d => { const x = new Date(d); return `${x.getMonth() + 1}/${x.getDate()} ${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
 function evStatus(e) {
   const now = Date.now(), st = e.submission_start ? Date.parse(e.submission_start) : null, en = e.submission_end ? Date.parse(e.submission_end) : null;
@@ -510,7 +573,8 @@ function renderEventList() {
       e.score_multiplier && Number(e.score_multiplier) !== 1 ? `補正 ×${Number(e.score_multiplier)}` : '',
       Number(e.point_multiplier) === 2 ? '配布ポイント2倍' : '',
       e.coop_target ? `共闘目標 ${Number(e.coop_target).toLocaleString()}` : '',
-      e.exclude_from_history ? '戦績グラフに含めない' : '',
+      e.event_type === 'sp' ? `${{ score_attack: 'スコアアタック', score_attack_ex: 'スコアタEX', seraph: '遭遇戦' }[e.sp_base] || 'スコアアタック'}・${SP_RULE[e.sp_rule] || ''}・札「${spChip(e)}」` : '',
+      e.exclude_from_history && e.event_type !== 'sp' ? '戦績グラフに含めない' : '',
     ].filter(Boolean);
     return `
       <div class="ev-row${e.is_active ? '' : ' is-hidden'}">
@@ -616,11 +680,13 @@ document.getElementById('create-event-form').addEventListener('submit', async e 
         exclude_from_history: document.getElementById('event-exclude-history').checked,
         description: document.getElementById('event-desc').value,
         submission_start: toISO(document.getElementById('event-start').value),
-        submission_end: toISO(document.getElementById('event-end').value)
+        submission_end: toISO(document.getElementById('event-end').value),
+        ...spBody('event')
       })
     });
     showToast('イベントを作成しました');
     document.getElementById('create-event-form').reset();
+    syncSp('event');
     await loadEvents();
     switchTab('list');
   } catch (err) { showToast(err.message, 'error'); }
@@ -689,6 +755,14 @@ async function openEditEvent(id) {
   document.getElementById('edit-event-start').value = toLocalDatetime(e.submission_start);
   document.getElementById('edit-event-end').value = toLocalDatetime(e.submission_end);
   document.getElementById('edit-event-active').checked = e.is_active !== false;
+  syncSp('edit-event');
+  if (e.event_type === 'sp') {
+    document.getElementById('edit-event-sp-rule').value = e.sp_rule || 'high';
+    document.getElementById('edit-event-sp-label').value = e.sp_label || '';
+    document.getElementById('edit-event-sp-target').value = e.sp_target || '';
+    document.getElementById('edit-event-sp-base').value = e.sp_base || 'score_attack';
+    syncSp('edit-event');
+  }
   document.getElementById('event-edit-alert').innerHTML = '';
   document.getElementById('edit-rules-container').innerHTML = '';
   editRulesCount = 0;
@@ -755,7 +829,8 @@ document.getElementById('event-edit-form').addEventListener('submit', async e =>
         description: document.getElementById('edit-event-desc').value,
         submission_start: toISO(document.getElementById('edit-event-start').value),
         submission_end: toISO(document.getElementById('edit-event-end').value),
-        is_active: document.getElementById('edit-event-active').checked
+        is_active: document.getElementById('edit-event-active').checked,
+        ...spBody('edit-event')
       })
     });
     await apiFetch(`/admin/events/${id}/rules`, {

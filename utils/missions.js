@@ -6,8 +6,10 @@
 //   ・受付が終わった回は、達成していないものは消える（達成して受け取っていないものは受け取るまで残る）
 //   ・投稿は承認されたスコアだけを数える（承認待ち・却下は数えない）
 // その回だけのミッションは EVENT_EXTRA に足す（通常と EX を合わせて1つ）。
+// SPイベントは「投稿する・2属性・3属性」のかわりに「参加する」（報酬は SP。属性はない）。
 // 最終配布の「参加ボーナス」をここに移した（スコアアタック#107 から）。それより前の回は最終配布で渡し済みなので出さない。
 const EVENT_MISSIONS_FROM = '2026-12-11T00:00:00Z';
+const { SP_JOIN, addSp } = require('./sp');
 const EVENT_STEPS = [
   { n: 1, pt: 200, label: 'スコアを投稿する' },
   { n: 2, pt: 150, label: '2属性スコアを投稿する' },
@@ -22,7 +24,7 @@ const EVENT_EXTRA = [
 // 自分のイベントのミッション（受け取ったものは除く）
 async function eventMissions(db, userId) {
   const evs = (await db.query(
-    `SELECT id, name, submission_end FROM events
+    `SELECT id, name, event_type, submission_end FROM events
      WHERE is_active = TRUE AND submission_start >= $1 AND submission_start <= NOW()
      ORDER BY submission_start, id`, [EVENT_MISSIONS_FROM])).rows;
   if (!evs.length) return [];
@@ -40,6 +42,12 @@ async function eventMissions(db, userId) {
   for (const e of evs) {
     const open = !e.submission_end || new Date(e.submission_end).getTime() >= now;
     const n = (attrsOf[e.id] || []).length;
+    if (e.event_type === 'sp') {
+      const key = `evsp:${e.id}`;
+      if (claimed.has(key) || (!open && !n)) continue;
+      out.push({ key, name: `SPイベント「${e.name}」に参加する`, cur: n ? 1 : 0, max: 1, done: n > 0, rw: { sp: SP_JOIN }, ended: !open });
+      continue;
+    }
     for (const s of EVENT_STEPS) {
       const key = `ev:${e.id}:${s.n}`;
       if (claimed.has(key)) continue;
@@ -185,7 +193,7 @@ async function claimMissions(client, userId, keys = null) {
   await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId]);
   const all = Object.values(await listMissions(client, userId)).flat();
   const want = all.filter(m => m.done && (!keys || keys.includes(m.key)));
-  let points = 0;
+  let points = 0, sp = 0;
   const items = [];
   const claimed = [];
   for (const m of want) {
@@ -198,6 +206,7 @@ async function claimMissions(client, userId, keys = null) {
       await client.query('UPDATE users SET points = points + $1 WHERE id = $2', [pt, userId]);
       await client.query('INSERT INTO point_history (user_id, amount, reason) VALUES ($1, $2, $3)', [userId, pt, `ミッション ${m.name}`]);
     }
+    if (m.rw.sp) { await addSp(client, userId, m.rw.sp, `ミッション ${m.name}`); sp += m.rw.sp; }
     if (m.rw.icon_id) {
       await client.query('INSERT INTO user_icons (user_id, icon_id) VALUES ($1, $2) ON CONFLICT (user_id, icon_id) DO NOTHING', [userId, m.rw.icon_id]);
       items.push({ item: 'icon', name: m.rw.name, image_url: m.rw.image_url });
@@ -212,7 +221,7 @@ async function claimMissions(client, userId, keys = null) {
     points += pt;
     claimed.push(m.key);
   }
-  return { claimed, points, items };
+  return { claimed, points, sp, items };
 }
 
 module.exports = { EVENT_MISSIONS_FROM, EVENT_STEPS, listMissions, claimMissions };

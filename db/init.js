@@ -306,6 +306,8 @@ const initDB = async () => {
       ALTER TABLE gacha_pools ADD COLUMN IF NOT EXISTS no_gp_exchange BOOLEAN NOT NULL DEFAULT FALSE;
       -- 復刻：元のガチャ（設定をコピーした別のガチャとして開くので、引いた記録・回数制限は別々になる。復刻の復刻も元は最初のガチャ）
       ALTER TABLE gacha_pools ADD COLUMN IF NOT EXISTS rerun_of INTEGER REFERENCES gacha_pools(id) ON DELETE SET NULL;
+      -- 'sp' なら SPガチャ（SP で引く・単発のみ・SS/SSR の未所持から1枚・GPなし。routes/gacha.js）。作るときに決めて、あとから変えない
+      ALTER TABLE gacha_pools ADD COLUMN IF NOT EXISTS currency VARCHAR(4);
       ALTER TABLE scores ADD COLUMN IF NOT EXISTS is_anonymous BOOLEAN DEFAULT FALSE;
 
       ALTER TABLE users ADD COLUMN IF NOT EXISTS is_internal BOOLEAN NOT NULL DEFAULT FALSE;
@@ -816,6 +818,23 @@ const initDB = async () => {
       INSERT INTO settings (key, value) VALUES ('dist_bonus_attr_score', '25') ON CONFLICT (key) DO NOTHING;
       -- 共闘目標：目標スコア（全員の合計、100%の値）。NULLなら共闘目標なし
       ALTER TABLE events ADD COLUMN IF NOT EXISTS coop_target BIGINT;
+      -- SPイベント（event_type = 'sp'）：お遊びルール。属性なし（scores.attribute は 'SP'）、レート・シーズン・戦績グラフに入れない
+      --   sp_rule：high（縛り・高い順）/ near（ニアピン・sp_target に近い順）/ low（ロースコア・低い順）
+      --   sp_label：カードの札の文（例：AI操作）。sp_base：ゲームの画面の種類（AIの読み取りの照合に使う）
+      ALTER TABLE events ADD COLUMN IF NOT EXISTS sp_rule VARCHAR(10);
+      ALTER TABLE events ADD COLUMN IF NOT EXISTS sp_label VARCHAR(40);
+      ALTER TABLE events ADD COLUMN IF NOT EXISTS sp_target BIGINT;
+      ALTER TABLE events ADD COLUMN IF NOT EXISTS sp_base VARCHAR(20);
+      -- SP（SPイベントの通貨。ミッションと SP イベントの順位でもらい、SPガチャとショップで使う）
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS sp INTEGER NOT NULL DEFAULT 0;
+      CREATE TABLE IF NOT EXISTS sp_history (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        amount INTEGER NOT NULL,
+        reason TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS sp_history_user_idx ON sp_history (user_id, created_at DESC);
       INSERT INTO settings (key, value) VALUES ('coop_tiers', '[{"pct":100,"pts":100},{"pct":150,"pts":200},{"pct":200,"pts":300}]') ON CONFLICT (key) DO NOTHING;
       -- 属性の自動判定（utils/attrJudge.js）：画像ごとの特徴の数値（承認済みの投稿のものがお手本になる）
       CREATE TABLE IF NOT EXISTS score_vectors (

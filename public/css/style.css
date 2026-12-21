@@ -2,6 +2,8 @@
 /* ページの見出し用（トップのタイトルと同じ字体。使う文字の分だけ読み込まれる） */
 @import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@900&display=swap');
 :root {
+  /* SPイベント（お遊びルール）の色：薄い緑 */
+  --sp: #8ee07f; --sp-deep: #3fb86a; --sp-ink: #06240f; --sp-grad: linear-gradient(90deg, #a8ec7e, #47c070);
   --bg-primary: rgba(12,11,24,0.5);
   --bg-secondary: rgba(20,18,40,0.46);
   --bg-card: rgba(22,20,42,0.58);
@@ -315,6 +317,10 @@ main {
 .attr-光 { background: var(--light-bg); color: var(--light); border: 1px solid var(--light); }
 .attr-闇 { background: var(--dark-bg); color: var(--dark); border: 1px solid var(--dark); }
 .attr-無 { background: var(--none-bg); color: var(--none); border: 1px solid var(--none); }
+/* SPイベントのスコア（属性なし）の印 */
+.attr-SP { background: rgba(142,224,127,0.14); color: var(--sp); border: 1px solid var(--sp); }
+/* SPイベントの札（縛りの中身など） */
+.sp-chip { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 99px; font-size: 0.66rem; font-weight: bold; color: var(--sp-ink); background: var(--sp-grad); white-space: nowrap; }
 /* 武器属性（弱点の表示用） */
 .attr-斬, .attr-突, .attr-打 { background: rgba(220,220,235,0.1); color: #d8d8e8; border: 1px solid rgba(220,220,235,0.55); border-radius: 6px; }
 
@@ -898,6 +904,7 @@ tr[data-is-self="1"]:not(.rank-1):not(.rank-2):not(.rank-3) .rank-num { color: #
 .nm-bar i, .wl-bar i { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 0.55rem; font-weight: 900;
   color: #06202c; background: rgba(var(--nmg),0.9); flex-shrink: 0; }
 .nm-bar i.gp, .wl-bar i.gp { background: #ffd76a; }
+.nm-bar i.sp, .wl-bar i.sp { background: var(--sp-grad); color: var(--sp-ink); }
 .nm-bar span, .wl-bar span { margin-left: auto; }
 /* ガチャ・ショップの所持ポイント・GP（メニューと同じ帯）。--nmg が無いページでも同じ水色にする */
 .wl-bar { --nmg: 94,226,255; width: auto; min-width: 118px; padding: 4px 12px 4px 5px; font-size: 0.86rem; gap: 8px;

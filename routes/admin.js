@@ -9,6 +9,7 @@ const { noticeScoreReview, noticeResults, addNotices, rivalBefore, noticeRivalOv
 const { fetchUsage } = require('../utils/cloudinary');
 const { GIMMICKS, gimmickSummary } = require('../utils/specialGachaGimmicks');
 const { DIST_BONUS_KEYS, getDistBonusSettings, computeExternalDistribution } = require('../utils/distribution');
+const { computeSpDistribution, addSp } = require('../utils/sp');
 const { PULL_COST: SPECIAL_GACHA_PULL_COST } = require('./specialGacha');
 const { COOP_TIERS_KEY, getCoopTiers, getCoopStatus } = require('../utils/coop');
 const { syncSeasons, seasonByKey, userProgress, placesAfterEvents, seasonsUntil, currentSeason, SEASON_REWARD_POINTS } = require('../utils/seasons');
@@ -261,13 +262,28 @@ const parseCoopTarget = v => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
+// SPイベントの設定（SP でなければすべて NULL）。返すのは [sp_rule, sp_label, sp_target, sp_base] か、エラーの文
+function parseSp(body, eventType) {
+  if (eventType !== 'sp') return { values: [null, null, null, null] };
+  const rule = ['high', 'near', 'low'].includes(body.sp_rule) ? body.sp_rule : 'high';
+  const label = String(body.sp_label || '').trim().slice(0, 40);
+  const target = parseCoopTarget(body.sp_target);
+  const base = ['score_attack', 'score_attack_ex', 'seraph'].includes(body.sp_base) ? body.sp_base : 'score_attack';
+  if (rule === 'high' && !label) return { error: '縛りの中身（札の文）を入れてください（例：AI操作）' };
+  if (rule === 'near' && !target) return { error: 'ニアピンの目標の点数を入れてください' };
+  return { values: [rule, label || null, rule === 'near' ? target : null, base] };
+}
+
 // イベント作成
 router.post('/events', async (req, res) => {
   const { event_number, name, description, submission_start, submission_end, event_type, score_multiplier, display_type, exclude_from_history, coop_target, point_multiplier } = req.body;
+  const sp = parseSp(req.body, event_type);
+  if (sp.error) return res.status(400).json({ error: sp.error });
+  const isSp = event_type === 'sp';
   try {
     const result = await pool.query(
-      'INSERT INTO events (event_number, name, description, submission_start, submission_end, event_type, score_multiplier, display_type, exclude_from_history, coop_target, point_multiplier) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *',
-      [event_number, name, description || null, submission_start || null, submission_end || null, event_type || 'score_attack', score_multiplier != null ? parseFloat(score_multiplier) : 1.0, display_type || null, !!exclude_from_history, parseCoopTarget(coop_target), Number(point_multiplier) === 2 ? 2 : 1]
+      'INSERT INTO events (event_number, name, description, submission_start, submission_end, event_type, score_multiplier, display_type, exclude_from_history, coop_target, point_multiplier, sp_rule, sp_label, sp_target, sp_base) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING *',
+      [event_number, name, description || null, submission_start || null, submission_end || null, event_type || 'score_attack', isSp ? 1.0 : (score_multiplier != null ? parseFloat(score_multiplier) : 1.0), isSp ? null : (display_type || null), isSp || !!exclude_from_history, isSp ? null : parseCoopTarget(coop_target), isSp ? 1 : (Number(point_multiplier) === 2 ? 2 : 1), ...sp.values]
     );
     res.json(result.rows[0]);
   } catch (err) {
@@ -281,18 +297,21 @@ router.post('/events', async (req, res) => {
 // イベント更新
 router.put('/events/:id', async (req, res) => {
   const { name, description, is_active, submission_start, submission_end, event_type, score_multiplier, display_type, exclude_from_history, coop_target, point_multiplier } = req.body;
+  const sp = parseSp(req.body, event_type);
+  if (sp.error) return res.status(400).json({ error: sp.error });
   try {
-    // display_type / exclude_from_history / coop_target は送られてこなければ現在の値を保つ
+    // display_type / exclude_from_history / coop_target は送られてこなければ現在の値を保つ。SP は戦績グラフに入れない
     const result = await pool.query(
       `UPDATE events SET name=$1, description=$2, is_active=$3, submission_start=$4, submission_end=$5, event_type=$6, score_multiplier=$7,
          display_type = CASE WHEN $9 THEN $10 ELSE display_type END,
-         exclude_from_history = COALESCE($11, exclude_from_history),
+         exclude_from_history = CASE WHEN $19 THEN TRUE ELSE COALESCE($11, exclude_from_history) END,
          coop_target = CASE WHEN $12 THEN $13 ELSE coop_target END,
-         point_multiplier = COALESCE($14, point_multiplier)
+         point_multiplier = COALESCE($14, point_multiplier),
+         sp_rule = $15, sp_label = $16, sp_target = $17, sp_base = $18
        WHERE id=$8 RETURNING *`,
       [name, description || null, is_active !== false, submission_start || null, submission_end || null, event_type || 'score_attack', score_multiplier != null ? parseFloat(score_multiplier) : 1.0, req.params.id,
        display_type !== undefined, display_type || null, exclude_from_history === undefined ? null : !!exclude_from_history,
-       coop_target !== undefined, parseCoopTarget(coop_target), point_multiplier === undefined ? null : (Number(point_multiplier) === 2 ? 2 : 1)]
+       coop_target !== undefined, parseCoopTarget(coop_target), point_multiplier === undefined ? null : (Number(point_multiplier) === 2 ? 2 : 1), ...sp.values, event_type === 'sp']
     );
     res.json(result.rows[0]);
   } catch (err) {
@@ -786,7 +805,18 @@ router.post('/events/:id/distribute-points-external', async (req, res) => {
     const eventResult = await client.query('SELECT * FROM events WHERE id=$1', [req.params.id]);
     if (eventResult.rows.length === 0) return res.status(404).json({ error: 'イベントが見つかりません' });
     const event = eventResult.rows[0];
-    if (event.points_distributed_external) return res.status(409).json({ error: 'すでに配布済みです' });
+    if (event.points_distributed_external) { await client.query('ROLLBACK'); return res.status(409).json({ error: 'すでに配布済みです' }); }
+
+    // SPイベント：順位に応じて SP を配る（pt・称号・レートはなし）
+    if (event.event_type === 'sp') {
+      const dist = await computeSpDistribution(client, event);
+      for (const row of dist.rows) await addSp(client, row.user_id, row.sp, `SPイベント「${event.name}」${row.rank}位`);
+      await addNotices(client, dist.rows.map(r => ({ user_id: r.user_id, kind: 'result', url: `/ranking.html?id=${event.id}`,
+        data: { event: event.name, event_id: event.id, rank: r.rank, participants: dist.participants, sp: r.sp } })));
+      await client.query('UPDATE events SET points_distributed_external=TRUE, points_distributed_external_at=NOW() WHERE id=$1', [event.id]);
+      await client.query('COMMIT');
+      return res.json({ message: `${dist.participants}名に SP を配布しました（合計 ${dist.total}SP）` });
+    }
 
     // 配布量は utils/distribution.js の計算（試算と同じ）。ランク用ポイントは従来どおり総合ベストのpt換算
     const dist = await computeExternalDistribution(client, event);
@@ -1247,6 +1277,7 @@ router.get('/events/:id/distribution-preview', async (req, res) => {
   try {
     const ev = await pool.query('SELECT * FROM events WHERE id=$1', [req.params.id]);
     if (!ev.rows.length) return res.status(404).json({ error: 'イベントが見つかりません' });
+    if (ev.rows[0].event_type === 'sp') return res.json({ sp: true, ...(await computeSpDistribution(pool, ev.rows[0])) });
     const dist = await computeExternalDistribution(pool, ev.rows[0]);
     res.json({
       bonus: dist.bonus, multiplier: dist.multiplier, participants: dist.participants,
@@ -1553,7 +1584,7 @@ router.get('/gacha/pools', async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT gp.id, gp.name, gp.description, gp.image_url, gp.is_active, gp.order_index, gp.created_at,
-              gp.start_at, gp.end_at, gp.side, gp.ss_rate::float AS ss_rate, gp.s_rate::float AS s_rate, gp.single_cost, gp.multi_cost, gp.last_guarantee, gp.last_unowned, gp.pull_types, gp.pull_limit, gp.entry_cond, gp.no_gp_exchange,
+              gp.start_at, gp.end_at, gp.side, gp.ss_rate::float AS ss_rate, gp.s_rate::float AS s_rate, gp.single_cost, gp.multi_cost, gp.last_guarantee, gp.last_unowned, gp.pull_types, gp.pull_limit, gp.entry_cond, gp.no_gp_exchange, gp.currency,
               gp.rerun_of, src.name AS rerun_of_name, src.start_at AS rerun_of_start,
               (SELECT COUNT(*)::int FROM gacha_pools r WHERE r.rerun_of = gp.id) AS rerun_count,
               COUNT(gpi.icon_id)::int AS icon_count
@@ -1583,10 +1614,10 @@ router.post('/gacha/pools/:id/rerun', async (req, res) => {
     if (!src) { await client.query('ROLLBACK'); return res.status(404).json({ error: '見つかりません' }); }
     const r = (await client.query(
       `INSERT INTO gacha_pools (name, description, image_url, is_active, order_index, start_at, end_at, side, ss_rate, s_rate, single_cost, multi_cost,
-         last_guarantee, last_unowned, pull_types, pull_limit, entry_cond, no_gp_exchange, rerun_of)
-       VALUES ($1,$2,$3,TRUE,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *`,
+         last_guarantee, last_unowned, pull_types, pull_limit, entry_cond, no_gp_exchange, rerun_of, currency)
+       VALUES ($1,$2,$3,TRUE,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING *`,
       [String(name).trim().slice(0, 100), src.description, src.image_url, src.order_index, start_at || null, end_at || null, src.side, src.ss_rate, src.s_rate,
-        src.single_cost, src.multi_cost, src.last_guarantee, src.last_unowned, src.pull_types, src.pull_limit, src.entry_cond, src.no_gp_exchange, src.rerun_of || src.id])).rows[0];
+        src.single_cost, src.multi_cost, src.last_guarantee, src.last_unowned, src.pull_types, src.pull_limit, src.entry_cond, src.no_gp_exchange, src.rerun_of || src.id, src.currency])).rows[0];
     await client.query('INSERT INTO gacha_pool_icons (pool_id, icon_id) SELECT $1, icon_id FROM gacha_pool_icons WHERE pool_id=$2', [r.id, src.id]);
     await client.query('INSERT INTO gacha_pool_pickups (pool_id, icon_id) SELECT $1, icon_id FROM gacha_pool_pickups WHERE pool_id=$2', [r.id, src.id]);
     await client.query('COMMIT');
@@ -1603,10 +1634,12 @@ router.post('/gacha/pools/:id/rerun', async (req, res) => {
 router.post('/gacha/pools', async (req, res) => {
   const { name, description, order_index, start_at, end_at, side } = req.body;
   if (!name) return res.status(400).json({ error: 'ガチャ名を入力してください' });
+  // SPガチャ（作るときだけ選べる）：単発のみ・GP交換なし
+  const isSp = req.body.currency === 'sp';
   try {
     const result = await pool.query(
-      'INSERT INTO gacha_pools (name, description, order_index, start_at, end_at, side) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *',
-      [name, description || null, parseInt(order_index) || 0, start_at || null, end_at || null, side === '裏' ? '裏' : '表']
+      'INSERT INTO gacha_pools (name, description, order_index, start_at, end_at, side, currency, pull_types, no_gp_exchange) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
+      [name, description || null, parseInt(order_index) || 0, start_at || null, end_at || null, side === '裏' ? '裏' : '表', isSp ? 'sp' : null, isSp ? 'single' : null, isSp]
     );
     res.json(result.rows[0]);
   } catch (err) {
@@ -1646,6 +1679,12 @@ router.patch('/gacha/pools/:id/rates', async (req, res) => {
     if (limit !== null && (!Number.isInteger(limit) || limit < 1)) return res.status(400).json({ error: '回数制限は1以上の整数で入力してください（空欄で無制限）' });
     const noEx = req.body.no_gp_exchange === true;
     const unowned = req.body.last_unowned === true;
+    // SPガチャは単発のみ・GP交換なしのまま
+    const cur = (await pool.query('SELECT currency FROM gacha_pools WHERE id=$1', [req.params.id])).rows[0];
+    if (cur && cur.currency === 'sp') {
+      await pool.query('UPDATE gacha_pools SET pull_types=$1, pull_limit=$2, no_gp_exchange=TRUE WHERE id=$3', ['single', limit, req.params.id]);
+      return res.json({ message: '回数制限を保存しました（SPガチャの値段・出方は決まりです）' });
+    }
     const r = await pool.query('UPDATE gacha_pools SET ss_rate=$1, s_rate=$2, single_cost=$3, multi_cost=$4, last_guarantee=$5, pull_types=$6, pull_limit=$7, no_gp_exchange=$8, last_unowned=$9 WHERE id=$10 RETURNING *', [ss, s, single, multi, guarantee, types, limit, noEx, unowned, req.params.id]);
     if (!r.rows.length) return res.status(404).json({ error: '見つかりません' });
     res.json({ message: '引き方・確率・コストを保存しました', pool: r.rows[0] });
@@ -1748,6 +1787,12 @@ router.get('/gacha/pools/:id/icons', async (req, res) => {
 router.put('/gacha/pools/:id/icons', async (req, res) => {
   const { icon_ids } = req.body;
   if (!Array.isArray(icon_ids)) return res.status(400).json({ error: 'icon_ids が必要です' });
+  // SPガチャに入れられるのは SS と SSR だけ
+  const cur = (await pool.query('SELECT currency FROM gacha_pools WHERE id=$1', [req.params.id])).rows[0];
+  if (cur && cur.currency === 'sp' && icon_ids.length) {
+    const bad = await pool.query(`SELECT COUNT(*)::int AS n FROM gacha_icons WHERE id = ANY($1::int[]) AND rarity NOT IN ('SS', 'SSR')`, [icon_ids.map(Number)]);
+    if (bad.rows[0].n) return res.status(400).json({ error: 'SPガチャに入れられるのは SS と SSR のアイコンだけです' });
+  }
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

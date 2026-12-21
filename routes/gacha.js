@@ -3,6 +3,16 @@ const router = express.Router();
 const pool = require('../db/index');
 const { authenticateToken, optionalAuth } = require('../middleware/auth');
 const { optimizeUrl } = require('../utils/cloudinary');
+const { SP_GACHA_COST, SP_GACHA_RARITIES, addSp } = require('../utils/sp');
+
+// SPガチャで、まだ持っていない出るもの（SS・SSR）の数
+async function spUnownedCount(db, poolId, userId) {
+  const r = await db.query(
+    `SELECT COUNT(*)::int AS n FROM gacha_pool_icons gpi JOIN gacha_icons gi ON gi.id = gpi.icon_id
+     WHERE gpi.pool_id = $1 AND gi.is_active = TRUE AND gi.rarity = ANY($3)
+       AND NOT EXISTS (SELECT 1 FROM user_icons ui WHERE ui.user_id = $2 AND ui.icon_id = gi.id)`, [poolId, userId || 0, SP_GACHA_RARITIES]);
+  return r.rows[0].n;
+}
 
 // 引くときの確率・コスト・重複補償。標準のガチャ設定に、ガチャ（プール）ごとの上書きを重ねる
 // 上書きは確率（SS・S）・コスト（単発・10連）・10連の最後の1枚の確定だけ。重複補償は標準のまま。Aの確率は100から引いた残り
@@ -96,7 +106,7 @@ router.get('/pools', optionalAuth, async (req, res) => {
     const result = await pool.query(
       `SELECT gp.id, gp.name, gp.description, gp.image_url, gp.order_index,
               gp.start_at, gp.end_at, gp.ss_rate::float AS ss_rate, gp.s_rate::float AS s_rate, gp.single_cost, gp.multi_cost, gp.last_guarantee, gp.last_unowned,
-              gp.pull_types, gp.pull_limit, gp.entry_cond, gp.no_gp_exchange,
+              gp.pull_types, gp.pull_limit, gp.entry_cond, gp.no_gp_exchange, gp.currency,
               gp.rerun_of IS NOT NULL AS is_rerun,
               COUNT(DISTINCT gpi.icon_id)::int AS icon_count,
               COALESCE(
@@ -128,6 +138,12 @@ router.get('/pools', optionalAuth, async (req, res) => {
     if (evIds.length) {
       const ev = await pool.query('SELECT id, event_number, name FROM events WHERE id = ANY($1::int[])', [evIds]);
       ev.rows.forEach(e => { evMap[e.id] = e; });
+    }
+    // SPガチャ：値段は決まり（単発のみ）。まだ持っていない出るものの数（0 なら「すべて所持済み」）
+    for (const r of rows) {
+      if (r.currency !== 'sp') continue;
+      Object.assign(r, { single_cost: SP_GACHA_COST, multi_cost: null, pull_types: 'single', no_gp_exchange: true });
+      r.sp_left = await spUnownedCount(pool, r.id, req.user && req.user.id);
     }
     const entry = {};
     const hidden = new Set();
@@ -233,12 +249,13 @@ router.get('/my', authenticateToken, async (req, res) => {
          ORDER BY gi.id ASC`,
         [req.user.id]
       ),
-      pool.query('SELECT points, gp, equipped_icon_id FROM users WHERE id=$1', [req.user.id])
+      pool.query('SELECT points, gp, sp, equipped_icon_id FROM users WHERE id=$1', [req.user.id])
     ]);
     res.json({
       icons: iconsResult.rows.map(r => ({ ...r, image_url: optimizeUrl(r.image_url) })),
       points: userResult.rows[0]?.points || 0,
       gp: userResult.rows[0]?.gp || 0,
+      sp: userResult.rows[0]?.sp || 0,
       equipped_icon_id: userResult.rows[0]?.equipped_icon_id ?? null
     });
   } catch (err) {
@@ -361,9 +378,32 @@ router.post('/pull/single', authenticateToken, async (req, res) => {
     // pool_id 指定時はプールが存在・有効か確認
     let poolRow = null;
     if (pool_id) {
-      const pr = await client.query('SELECT id, ss_rate, s_rate, single_cost, multi_cost, last_guarantee, last_unowned, pull_types, pull_limit, entry_cond FROM gacha_pools WHERE id=$1 AND is_active=TRUE', [pool_id]);
+      const pr = await client.query('SELECT id, ss_rate, s_rate, single_cost, multi_cost, last_guarantee, last_unowned, pull_types, pull_limit, entry_cond, currency, start_at, end_at FROM gacha_pools WHERE id=$1 AND is_active=TRUE', [pool_id]);
       if (pr.rows.length === 0) { await client.query('ROLLBACK'); return res.status(400).json({ error: '指定されたガチャが存在しません' }); }
       poolRow = pr.rows[0];
+    }
+
+    // SPガチャ：SP で引く。そのガチャの SS・SSR のうち、まだ持っていないものから1枚（重複補償・GP はなし）
+    if (poolRow && poolRow.currency === 'sp') {
+      const now = Date.now();
+      if ((poolRow.start_at && new Date(poolRow.start_at) > now) || (poolRow.end_at && new Date(poolRow.end_at) <= now)) {
+        await client.query('ROLLBACK'); return res.status(400).json({ error: 'このガチャは期間外です' });
+      }
+      const u = (await client.query('SELECT sp FROM users WHERE id=$1 FOR UPDATE', [req.user.id])).rows[0];
+      const blocked = await pullBlocked(client, req.user, { ...poolRow, pull_types: 'single' }, 'single');
+      if (blocked) { await client.query('ROLLBACK'); return res.status(400).json({ error: blocked }); }
+      if (u.sp < SP_GACHA_COST) { await client.query('ROLLBACK'); return res.status(400).json({ error: `SPが不足しています（必要: ${SP_GACHA_COST}SP）` }); }
+      const cand = (await client.query(
+        `SELECT gi.id, gi.name, gi.rarity, gi.image_url FROM gacha_icons gi JOIN gacha_pool_icons gpi ON gpi.icon_id = gi.id
+         WHERE gpi.pool_id = $1 AND gi.is_active = TRUE AND gi.rarity = ANY($3)
+           AND NOT EXISTS (SELECT 1 FROM user_icons ui WHERE ui.user_id = $2 AND ui.icon_id = gi.id)`, [poolRow.id, req.user.id, SP_GACHA_RARITIES])).rows;
+      if (!cand.length) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'すべて所持済みです' }); }
+      const icon = cand[Math.floor(Math.random() * cand.length)];
+      await addSp(client, req.user.id, -SP_GACHA_COST, 'SPガチャ');
+      const result = await acquireIcon(client, req.user.id, icon, {});
+      await client.query('INSERT INTO gacha_pull_logs (user_id, pool_id, pull_type) VALUES ($1,$2,$3)', [req.user.id, poolRow.id, 'single']);
+      await client.query('COMMIT');
+      return res.json({ results: [result], new_sp: u.sp - SP_GACHA_COST, sp_left: cand.length - 1 });
     }
 
     const gp = await gachaParams(client, poolRow);
@@ -413,10 +453,11 @@ router.post('/pull/multi', authenticateToken, async (req, res) => {
     // pool_id 指定時はプールが存在・有効か確認
     let poolRow = null;
     if (pool_id) {
-      const pr = await client.query('SELECT id, ss_rate, s_rate, single_cost, multi_cost, last_guarantee, last_unowned, pull_types, pull_limit, entry_cond FROM gacha_pools WHERE id=$1 AND is_active=TRUE', [pool_id]);
+      const pr = await client.query('SELECT id, ss_rate, s_rate, single_cost, multi_cost, last_guarantee, last_unowned, pull_types, pull_limit, entry_cond, currency, start_at, end_at FROM gacha_pools WHERE id=$1 AND is_active=TRUE', [pool_id]);
       if (pr.rows.length === 0) { await client.query('ROLLBACK'); return res.status(400).json({ error: '指定されたガチャが存在しません' }); }
       poolRow = pr.rows[0];
     }
+    if (poolRow && poolRow.currency === 'sp') { await client.query('ROLLBACK'); return res.status(400).json({ error: 'このガチャは単発のみです' }); }
 
     const gp = await gachaParams(client, poolRow);
     const { ss_rate, s_rate, dupMap } = gp;

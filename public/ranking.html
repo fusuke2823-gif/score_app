@@ -32,7 +32,7 @@
     radial-gradient(120% 140% at 100% 50%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 55%),
     linear-gradient(110deg, rgba(26,23,52,0.86), rgba(14,12,32,0.82));
   border:1px solid rgba(255,255,255,0.1); box-shadow:0 8px 22px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
-.rk-head.t-ex { --tc:#b46cff; } .rk-head.t-seraph { --tc:#4fc3f7; }
+.rk-head.t-ex { --tc:#b46cff; } .rk-head.t-seraph { --tc:#4fc3f7; } .rk-head.t-sp { --tc:#8ee07f; }
 .rk-head::before { content:''; position:absolute; left:0; right:0; top:0; height:1px; background:linear-gradient(90deg, transparent, var(--tc), transparent); opacity:0.7; }
 .rk-head-num { position:absolute; right:150px; bottom:-14px; z-index:-1; pointer-events:none; font-family:"Orbitron",sans-serif; font-weight:900; font-size:4.4rem; line-height:1;
   color:transparent; -webkit-text-stroke:1px color-mix(in srgb, var(--tc) 45%, transparent); opacity:0.8; }
@@ -195,7 +195,7 @@
 .rk-top .back-link { margin-bottom:0; white-space:nowrap; }
 .rk-nav { margin-left:auto; display:flex; gap:6px; }
 .rk-nav a, .rk-nav span { --tc:#ff6b80; display:inline-flex; align-items:center; gap:3px; height:28px; white-space:nowrap; padding:0 10px 0 8px; border-radius:99px; font-size:0.8rem; font-weight:bold; color:var(--text-primary); text-decoration:none; background:color-mix(in srgb, var(--tc) 12%, rgba(255,255,255,0.03)); border:1px solid color-mix(in srgb, var(--tc) 45%, transparent); font-variant-numeric:tabular-nums; transition:background 0.15s, border-color 0.15s, box-shadow 0.15s; }
-.rk-nav .t-ex { --tc:#b46cff; } .rk-nav .t-seraph { --tc:#4fc3f7; }
+.rk-nav .t-ex { --tc:#b46cff; } .rk-nav .t-seraph { --tc:#4fc3f7; } .rk-nav .t-sp { --tc:#8ee07f; }
 .rk-nav a.next, .rk-nav span.next { padding:0 8px 0 10px; }
 .rk-nav a:hover { background:color-mix(in srgb, var(--tc) 26%, transparent); border-color:var(--tc); box-shadow:0 0 10px color-mix(in srgb, var(--tc) 35%, transparent); }
 .rk-nav span { --tc:#ffffff; opacity:0.3; }
@@ -383,6 +383,11 @@ async function loadEvent() {
       ${renderEventHead(event)}
     `;
     renderEventNav(event);
+    // SPイベントは属性なし：属性の絞り込みを隠す
+    if (event.event_type === 'sp') {
+      document.getElementById('attr-filter').style.display = 'none';
+      document.querySelectorAll('.rk-btns [onclick="selectAllAttrs()"], .rk-btns [onclick="deselectAllAttrs()"]').forEach(b => { b.style.display = 'none'; });
+    }
 
     if (!RIVAL) renderCoop(event);
 
@@ -454,20 +459,22 @@ const NAV_PREV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const NAV_NEXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 async function renderEventNav(event) {
   let list;
-  try { list = (await apiFetch('/events')).filter(e => e.event_type !== 'media_only'); } catch { return; }
+  // SP は SP どうし、恒常は恒常どうしで前後をたどる
+  try { list = (await apiFetch('/events')).filter(e => e.event_type !== 'media_only' && (e.event_type === 'sp') === (event.event_type === 'sp')); } catch { return; }
   list.sort((a, b) => (a.event_number ?? 0) - (b.event_number ?? 0));
   const i = list.findIndex(e => String(e.id) === String(event.id));
   if (i < 0) return;
   // 札は「SA#104」「SA#104EX」「遭遇戦#7」、色はその回の種類の色（番号はイベント名の #◯ から取る）
   const label = e => {
     const n = (e.name.match(/#\s*(\d+)/) || [])[1];
+    if (e.event_type === 'sp') return e.name;
     if (!n) return '';
     return e.event_type === 'seraph' ? `遭遇戦#${n}` : e.event_type === 'score_attack_ex' ? `SA#${n}EX` : `SA#${n}`;
   };
   const btn = (e, cls, svg, fallback) => {
     if (!e) return `<span class="${cls}" aria-hidden="true">${cls === 'prev' ? svg : ''}${fallback}${cls === 'next' ? svg : ''}</span>`;
     const txt = escHtml(label(e) || fallback);
-    const tc = e.event_type === 'score_attack_ex' ? 'ex' : e.event_type === 'seraph' ? 'seraph' : 'score';
+    const tc = e.event_type === 'sp' ? 'sp' : e.event_type === 'score_attack_ex' ? 'ex' : e.event_type === 'seraph' ? 'seraph' : 'score';
     return `<a class="${cls} t-${tc}" href="/ranking.html?${RIVAL ? 'rival=1&' : ''}id=${encodeURIComponent(e.id)}" title="${escHtml(e.name)}">${cls === 'prev' ? svg : ''}${txt}${cls === 'next' ? svg : ''}</a>`;
   };
   document.getElementById('rk-nav').innerHTML =
@@ -476,7 +483,7 @@ async function renderEventNav(event) {
 
 // イベントのヘッダー：トップのカードと同じ見た目（種類の色・英字の札・状態・敵画像）
 function renderEventHead(event) {
-  const type = event.event_type === 'score_attack_ex' ? ['ex', 'SCORE ATTACK EX'] : event.event_type === 'seraph' ? ['seraph', 'ENCOUNTER'] : ['score', 'SCORE ATTACK'];
+  const type = event.event_type === 'sp' ? ['sp', 'SP EVENT'] : event.event_type === 'score_attack_ex' ? ['ex', 'SCORE ATTACK EX'] : event.event_type === 'seraph' ? ['seraph', 'ENCOUNTER'] : ['score', 'SCORE ATTACK'];
   const now = new Date();
   const start = event.submission_start ? new Date(event.submission_start) : null;
   const end = event.submission_end ? new Date(event.submission_end) : null;
@@ -500,7 +507,11 @@ function renderEventHead(event) {
     <div class="rk-head-body">
       <div class="rk-head-type">${type[1]}</div>
       <h1 class="rk-head-name">${escHtml(event.name)}</h1>
-      <div class="rk-head-meta">${status ? `<span class="rk-status ${cls}">${status}</span>` : ''}${RIVAL ? weakHtml : period ? `<span>${escHtml(period)}</span>` : ''}</div>
+      ${event.event_type === 'sp'
+        // SP：残り日数とルールの札（説明なし）、その下の行に期間
+        ? `<div class="rk-head-meta">${status ? `<span class="rk-status ${cls}">${status}</span>` : ''}<span class="sp-chip">${escHtml(spChipText(event))}</span></div>
+      ${period ? `<div class="rk-head-meta"><span>${escHtml(period)}</span></div>` : ''}`
+        : `<div class="rk-head-meta">${status ? `<span class="rk-status ${cls}">${status}</span>` : ''}${RIVAL ? weakHtml : period ? `<span>${escHtml(period)}</span>` : ''}</div>`}
       ${event.description ? `<div class="rk-head-desc">${escHtml(event.description)}</div>` : ''}
     </div>
     ${img ? `<img class="rk-head-img" src="${escHtml(thumbUrl(img))}" alt="">` : ''}
@@ -596,7 +607,7 @@ async function loadRanking() {
         <thead>
           <tr>
             <th>${t('ranking.th_rank')}</th>
-            <th>${t('ranking.th_attr')}</th>
+            <th>${_eventData?.event_type === 'sp' ? '' : t('ranking.th_attr')}</th>
             <th class="col-avatar"></th>
             <th>${RIVAL ? 'ライバル' : t('ranking.th_player')}</th>
             <th class="col-score" style="text-align:right">${t('ranking.th_score')}</th>
@@ -617,7 +628,7 @@ async function loadRanking() {
             return `${gap}
             <tr class="rank-${r.rank} ${fr}" data-uid="${r.user_id}"${isSelf ? ' data-is-self="1"' : ''}>
               <td><span class="rank-num">${r.rank}</span></td>
-              <td class="${fc ? 'frame-start' : ''}">${attrBadge(r.attribute)}</td>
+              <td class="${fc ? 'frame-start' : ''}">${r.attribute === 'SP' ? '' : attrBadge(r.attribute)}</td>
               <td class="col-avatar" data-icon-cell>${showAnon ? `<span class="rank-avatar" style="display:flex;align-items:center;justify-content:center;font-size:0.75rem;color:#e8e8e8">${t('ranking.anonymous').charAt(0)}</span>` : `<a class="rank-avatar" href="/user.html?id=${r.user_id}">${r.equipped_icon_url && showImages ? `<img src="${escHtml(thumbUrl(r.equipped_icon_url))}" alt="${escHtml(r.username)}" class="${r.equipped_icon_rarity ? `icon-rarity-${escHtml(r.equipped_icon_rarity)}` : ''}" style="width:100%;height:100%;object-fit:cover;border-radius:20%" loading="lazy">` : escHtml(r.username.charAt(0))}</a>`}</td>
               <td class="${fc ? 'frame-name' : ''}" data-name-cell>
                 ${showAnon ? `<span style="color:#e8e8e8">${t('ranking.anonymous')}</span>` : r.is_anonymous ? `<a href="/user.html?id=${r.user_id}" style="color:#e8e8e8">${escHtml(r.username)}</a>` : `<a href="/user.html?id=${r.user_id}">${escHtml(r.username)}</a>`}
@@ -892,7 +903,7 @@ function onRivalsChanged() {
     }
   }
   try { const m = await apiFetch('/image-mode'); showImages = m.showImages !== false; } catch {}
-  loadEvent();
+  await loadEvent();
   updateFilterUI();
   loadRanking();
 })();

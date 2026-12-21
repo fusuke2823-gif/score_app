@@ -127,6 +127,28 @@
 .tabs { margin-bottom: 20px; }
 .tab-btn[hidden] { display: none; }
 .shop-tab-content { display: none; }
+/* SP のタブ（緑） */
+#shop-tabs .tab-btn.sp-tab.active { background: var(--sp-grad); color: var(--sp-ink); box-shadow: 0 0 10px rgba(110,220,120,0.45); }
+.sp-ex { padding: 18px; border-radius: 14px; background: linear-gradient(150deg, rgba(142,224,127,0.16), rgba(63,184,106,0.04)); border: 1px solid rgba(142,224,127,0.35); }
+.sp-ex-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sp-ex-bal { display: flex; align-items: baseline; gap: 8px; font-size: 0.8rem; color: var(--text-secondary); }
+.sp-ex-bal b { font-family: "Orbitron", sans-serif; font-size: 1.6rem; color: var(--sp); }
+.sp-ex-rate { font-size: 0.82rem; color: var(--text-secondary); padding: 4px 12px; border-radius: 99px; background: rgba(0,0,0,0.25); }
+.sp-ex-rate b { font-family: "Orbitron", sans-serif; color: #fff; }
+.sp-ex-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 16px 0 6px; }
+.sp-ex-row button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(142,224,127,0.45); background: transparent; color: var(--sp); font-size: 1.1rem; font-weight: bold; cursor: pointer; }
+.sp-ex-row button.sp-max { width: auto; padding: 0 14px; border-radius: 99px; font-size: 0.78rem; }
+.sp-ex-row button:disabled { opacity: 0.35; cursor: default; }
+.sp-ex-row output { min-width: 64px; text-align: center; font-family: "Orbitron", sans-serif; font-size: 1.3rem; font-weight: 800; }
+.sp-ex-sum { text-align: center; font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 14px; }
+.sp-ex-sum b { color: #fff; font-family: "Orbitron", sans-serif; }
+.sp-ex .btn-primary { width: 100%; background: var(--sp-grad); color: var(--sp-ink); box-shadow: 0 0 12px rgba(110,220,120,0.35); }
+.sp-hist { display: flex; flex-direction: column; }
+.sp-hist-row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.82rem; }
+.sp-hist-row span { flex: 1; min-width: 0; }
+.sp-hist-row small { color: var(--text-muted); font-size: 0.72rem; white-space: nowrap; }
+.sp-hist-row b { font-family: "Orbitron", sans-serif; min-width: 52px; text-align: right; color: var(--sp); }
+.sp-hist-row b.minus { color: var(--text-secondary); }
 .shop-tab-content.active { display: block; }
 .section-label { font-size: 0.82rem; font-weight: bold; color: var(--text-muted); margin: 20px 0 10px; text-transform: uppercase; letter-spacing: 0.05em; }
 
@@ -175,6 +197,7 @@
       <button class="tab-btn active" onclick="switchShopTab('titles')" data-i18n="shop.tab_titles">称号</button>
       <button class="tab-btn" onclick="switchShopTab('oshi')" data-i18n="shop.tab_oshi">推し称号</button>
       <button class="tab-btn" id="shop-frames-tab" onclick="switchShopTab('frames')" data-i18n="shop.tab_frames">フレーム</button>
+      <button class="tab-btn sp-tab" id="shop-sp-tab" onclick="switchShopTab('sp')" hidden>SP</button>
     </div>
     <div class="shop-tab-content active" id="shop-tab-titles">
       <div id="shop-titles"><div class="loading"><div class="spinner"></div><span data-i18n="loading">読み込み中...</span></div></div>
@@ -184,6 +207,25 @@
     </div>
     <div class="shop-tab-content" id="shop-tab-frames">
       <div id="shop-frames"><div class="loading"><div class="spinner"></div><span data-i18n="loading">読み込み中...</span></div></div>
+    </div>
+    <!-- SP：SPイベントでもらう通貨。pt に交換できる -->
+    <div class="shop-tab-content" id="shop-tab-sp">
+      <div class="sp-ex">
+        <div class="sp-ex-top">
+          <div class="sp-ex-bal">所持 SP<b id="sp-bal">-</b></div>
+          <div class="sp-ex-rate"><b id="sp-rate-sp">10</b>SP → <b id="sp-rate-pt">100</b>pt</div>
+        </div>
+        <div class="sp-ex-row">
+          <button type="button" id="sp-minus" onclick="spStep(-1)" aria-label="減らす">−</button>
+          <output id="sp-units">1</output>
+          <button type="button" id="sp-plus" onclick="spStep(1)" aria-label="増やす">＋</button>
+          <button type="button" class="sp-max" id="sp-max" onclick="spStep(Infinity)">最大</button>
+        </div>
+        <div class="sp-ex-sum" id="sp-sum"></div>
+        <button type="button" class="btn btn-primary" id="sp-ex-btn" onclick="spExchange()">交換する</button>
+      </div>
+      <div class="section-label">SP の履歴</div>
+      <div class="sp-hist" id="sp-hist"></div>
     </div>
   </div>
 
@@ -275,7 +317,7 @@ function switchEquipTab(name) {
 
 function switchShopTab(name) {
   document.querySelectorAll('#shop-tabs .tab-btn').forEach((b, i) => {
-    b.classList.toggle('active', ['titles','oshi','frames'][i] === name);
+    b.classList.toggle('active', ['titles','oshi','frames','sp'][i] === name);
   });
   document.querySelectorAll('.shop-tab-content').forEach(c => c.classList.remove('active'));
   document.getElementById('shop-tab-' + name).classList.add('active');
@@ -292,6 +334,10 @@ async function load() {
       document.getElementById('shop-wallet').hidden = false;
       myData = await apiFetch('/shop/my');
       document.getElementById('my-points').textContent = Number(myData.points).toLocaleString('ja-JP');
+      // SP のタブは一旦出さない（出すときは下の3行を戻す）
+      // document.getElementById('shop-sp-tab').hidden = false;
+      // loadSp();
+      // if (getParam('sub') === 'sp') switchShopTab('sp');
       renderMyTitles();
       renderMyFrames();
       myIconData = null;
@@ -308,6 +354,52 @@ async function load() {
 async function refreshMyData() {
   myData = await apiFetch('/shop/my');
   document.getElementById('my-points').textContent = Number(myData.points).toLocaleString('ja-JP');
+}
+
+// ===== SP =====
+let spState = { sp: 0, rate: { sp: 10, pt: 100 }, units: 1 };
+const spMaxUnits = () => Math.floor(spState.sp / spState.rate.sp);
+async function loadSp() {
+  try {
+    const d = await apiFetch('/shop/sp');
+    spState = { ...spState, sp: d.sp, rate: d.rate };
+    document.getElementById('sp-rate-sp').textContent = d.rate.sp;
+    document.getElementById('sp-rate-pt').textContent = d.rate.pt;
+    document.getElementById('sp-hist').innerHTML = d.history.length ? d.history.map(h => `
+      <div class="sp-hist-row"><span>${escHtml(h.reason || '')}</span><small>${new Date(h.created_at).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}</small><b class="${h.amount < 0 ? 'minus' : ''}">${h.amount > 0 ? '+' : ''}${Number(h.amount).toLocaleString()}</b></div>`).join('')
+      : '<div class="empty-state"><p>SP イベントに参加すると、ここに記録されます</p></div>';
+    renderSp();
+  } catch (err) { showAlert('#alert', err.message); }
+}
+function renderSp() {
+  const max = spMaxUnits();
+  spState.units = Math.max(1, Math.min(spState.units, Math.max(max, 1)));
+  const u = spState.units, n = v => Number(v).toLocaleString('ja-JP');
+  document.getElementById('sp-bal').textContent = n(spState.sp);
+  document.getElementById('sp-units').textContent = `×${u}`;
+  document.getElementById('sp-minus').disabled = u <= 1;
+  document.getElementById('sp-plus').disabled = document.getElementById('sp-max').disabled = u >= max;
+  document.getElementById('sp-sum').innerHTML = max
+    ? `<b>${n(u * spState.rate.sp)}</b>SP を <b>${n(u * spState.rate.pt)}</b>pt に`
+    : `SP が足りません（${spState.rate.sp}SP から交換できます）`;
+  document.getElementById('sp-ex-btn').disabled = !max;
+}
+function spStep(d) {
+  spState.units = d === Infinity ? spMaxUnits() : spState.units + d;
+  renderSp();
+}
+async function spExchange() {
+  const u = spState.units, n = v => Number(v).toLocaleString('ja-JP');
+  if (!await showConfirm(`${n(u * spState.rate.sp)}SP を ${n(u * spState.rate.pt)}pt に交換しますか？`)) return;
+  try {
+    const r = await apiFetch('/shop/sp/exchange', { method: 'POST', body: JSON.stringify({ units: u }) });
+    showToast(r.message);
+    document.getElementById('my-points').textContent = n(r.points);
+    if (myData) myData.points = r.points;
+    if (typeof _nmLoadedAt !== 'undefined') _nmLoadedAt = 0;
+    spState.units = 1;
+    await loadSp();
+  } catch (err) { showToast(err.message, 'error'); }
 }
 
 // ===== 称号 =====

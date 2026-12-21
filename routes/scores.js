@@ -47,7 +47,7 @@ router.post('/', authenticateToken, (req, res, next) => {
     return res.status(400).json({ error: '必須項目が不足しています' });
   if (!req.file)
     return res.status(400).json({ error: 'リザルト画像を添付してください' });
-  if (!VALID_ATTRIBUTES.includes(attribute))
+  if (!VALID_ATTRIBUTES.includes(attribute) && attribute !== 'SP')
     return res.status(400).json({ error: '無効な属性です' });
 
   const scoreNum = parseInt(score);
@@ -61,10 +61,13 @@ router.post('/', authenticateToken, (req, res, next) => {
 
   try {
     // 投稿期間チェック
-    const eventResult = await pool.query('SELECT name, submission_start, submission_end, event_type FROM events WHERE id = $1', [event_id]);
+    const eventResult = await pool.query('SELECT name, submission_start, submission_end, event_type, sp_base FROM events WHERE id = $1', [event_id]);
     if (eventResult.rows.length === 0)
       return res.status(404).json({ error: 'イベントが見つかりません' });
-    const { submission_start, submission_end, event_type } = eventResult.rows[0];
+    const { submission_start, submission_end, event_type, sp_base } = eventResult.rows[0];
+    // SPイベントは属性なし（'SP' の1枠だけ）。ほかのイベントに 'SP' は使えない
+    if ((event_type === 'sp') !== (attribute === 'SP'))
+      return res.status(400).json({ error: '無効な属性です' });
     const now = new Date();
     if (submission_start && now < new Date(submission_start))
       return res.status(403).json({ error: 'まだ投稿期間が始まっていません' });
@@ -103,7 +106,7 @@ router.post('/', authenticateToken, (req, res, next) => {
          ai_note = NULL,
          updated_at = NOW()
        RETURNING *`,
-      [req.user.id, event_id, attribute, scoreNum, imageUrl, (event_type === 'seraph' ? scoreNum <= 139999 : event_type === 'score_attack_ex' ? scoreNum <= 1499999 : scoreNum <= 3299999) && (is_anonymous === 'true' || is_anonymous === true), scopeVal, ytUrl, ytScore]
+      [req.user.id, event_id, attribute, scoreNum, imageUrl, event_type !== 'sp' && (event_type === 'seraph' ? scoreNum <= 139999 : event_type === 'score_attack_ex' ? scoreNum <= 1499999 : scoreNum <= 3299999) && (is_anonymous === 'true' || is_anonymous === true), scopeVal, ytUrl, ytScore]
     );
     const scoreRow = inserted.rows[0];
 
@@ -117,7 +120,8 @@ router.post('/', authenticateToken, (req, res, next) => {
       buffer: req.file.buffer,
       mimeType: req.file.mimetype,
       eventId: event_id,
-      eventType: event_type,
+      // SP はゲームの画面の種類（sp_base）で照合する
+      eventType: event_type === 'sp' ? (sp_base || 'score_attack') : event_type,
       attribute,
       scoreNum,
       userId: req.user.id,
@@ -164,7 +168,7 @@ async function runAiCheckInBackground({ scoreId, imageUrl, buffer, mimeType, eve
 
     // 属性の自動判定（utils/attrJudge.js）。record は記録だけ、enforce は自動承認の条件に使う
     let attrCheck = null;
-    const attrMode = ai.ok && ai.readable ? await getAttrCheckMode() : 'off';
+    const attrMode = ai.ok && ai.readable && attribute !== 'SP' ? await getAttrCheckMode() : 'off'; // SP は属性なし
     if (attrMode !== 'off') {
       attrCheck = await judgeSubmission({ imageUrl, scoreId, eventType, typeGuess: ai.eventTypeGuess, roles: ai.roles, boxes: ai.boxes, attribute });
       attrCheck.mode = attrMode;

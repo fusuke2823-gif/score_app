@@ -23,7 +23,8 @@
     radial-gradient(120% 140% at 100% 50%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 55%),
     linear-gradient(110deg, rgba(26,23,52,0.86), rgba(14,12,32,0.82));
   border:1px solid rgba(255,255,255,0.1); box-shadow:0 8px 22px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); transition:border-color 0.15s, box-shadow 0.15s; }
-.sb-ev.t-ex { --tc:#b46cff; } .sb-ev.t-seraph { --tc:#4fc3f7; }
+.sb-ev.t-ex { --tc:#b46cff; } .sb-ev.t-seraph { --tc:#4fc3f7; } .sb-ev.t-sp { --tc:#8ee07f; }
+.sb-ev.t-sp .sb-ev-type { color:var(--sp); }
 .sb-ev:hover { border-color:color-mix(in srgb, var(--tc) 70%, transparent); }
 .sb-ev:not(.on) { opacity:0.75; }
 .sb-ev.on { border-color:var(--tc); box-shadow:0 0 0 1px var(--tc), 0 8px 22px rgba(0,0,0,0.4); }
@@ -120,7 +121,7 @@
           </select>
         </div>
 
-        <div class="form-group">
+        <div class="form-group" id="sb-attr-group">
           <span class="sb-label" data-i18n="submit.attr">属性</span>
           <div class="sb-attrs" id="attr-select" role="radiogroup"></div>
           <div class="form-hint" data-i18n="submit.attr_hint">スコアを更新する場合は再投稿してください</div>
@@ -280,8 +281,9 @@ async function loadEvents() {
       backLink.href = `/ranking.html?id=${encodeURIComponent(preselect)}`;
       backLink.style.display = 'inline-block';
     }
-    sel.addEventListener('change', () => { markEventCards(); loadMyScores(); });
+    sel.addEventListener('change', () => { markEventCards(); syncSpSubmit(); loadMyScores(); });
     markEventCards();
+    syncSpSubmit();
     loadMyScores();
     if (typeof maybeStartSubmitTour === 'function') maybeStartSubmitTour(active);
   } catch (err) {
@@ -292,7 +294,7 @@ async function loadEvents() {
 // 受付中のイベントをカードで出す（実際の値は隠した select に入れる）
 function renderEventCards(events) {
   const now = Date.now();
-  const tag = e => e.event_type === 'score_attack_ex' ? ['ex', 'SCORE ATTACK EX'] : e.event_type === 'seraph' ? ['seraph', 'ENCOUNTER'] : ['score', 'SCORE ATTACK'];
+  const tag = e => e.event_type === 'sp' ? ['sp', spTypeTag(e)] : e.event_type === 'score_attack_ex' ? ['ex', 'SCORE ATTACK EX'] : e.event_type === 'seraph' ? ['seraph', 'ENCOUNTER'] : ['score', 'SCORE ATTACK'];
   document.getElementById('sb-events').innerHTML = events.map(e => {
     const [cls, label] = tag(e);
     let left = '', soon = false;
@@ -309,12 +311,17 @@ function renderEventCards(events) {
       <span class="sb-ev-body">
         <span class="sb-ev-type">${label}</span>
         <span class="sb-ev-name">${escHtml(e.name)}</span>
-        <span class="sb-ev-meta">${left ? `<span class="sb-ev-left${soon ? ' soon' : ''}">${left}</span>` : ''}${weak.map(a => attrBadge(a, true)).join('')}</span>
+        <span class="sb-ev-meta">${e.event_type === 'sp' ? `<span class="sp-chip">${escHtml(spChipText(e))}</span>` : ''}${left ? `<span class="sb-ev-left${soon ? ' soon' : ''}">${left}</span>` : ''}${e.event_type === 'sp' ? '' : weak.map(a => attrBadge(a, true)).join('')}</span>
       </span>
       ${e.first_enemy_image ? `<img class="sb-ev-img" src="${escHtml(thumbUrl(e.first_enemy_image))}" alt="">` : ''}
       <span class="sb-ev-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
     </button>`;
   }).join('');
+}
+// SPイベントは属性なし（1人1つ）：属性の欄を隠す
+const isSpSelected = () => document.getElementById('event-select').selectedOptions[0]?.dataset.eventType === 'sp';
+function syncSpSubmit() {
+  document.getElementById('sb-attr-group').style.display = isSpSelected() ? 'none' : '';
 }
 function pickEvent(id) {
   const sel = document.getElementById('event-select');
@@ -393,7 +400,7 @@ document.getElementById('submit-form').addEventListener('submit', async e => {
   const score = getScoreValue();
 
   if (!eventId) return showToast(t('submit.err_event'), 'error');
-  if (!attrInput) return showToast(t('submit.err_attr'), 'error');
+  if (!attrInput && !isSpSelected()) return showToast(t('submit.err_attr'), 'error');
   if (!document.getElementById('image-input').files[0]) return showToast(t('submit.err_image'), 'error');
   if (!score) return showToast(t('submit.err_score'), 'error');
 
@@ -401,7 +408,7 @@ document.getElementById('submit-form').addEventListener('submit', async e => {
   const selectedOpt = document.getElementById('event-select').selectedOptions[0];
   const eventType = selectedOpt?.dataset.eventType || 'score_attack';
   const anonLimit = eventType === 'seraph' ? 139999 : eventType === 'score_attack_ex' ? 1499999 : 3299999;
-  const needsAnonPrompt = scoreNum <= anonLimit;
+  const needsAnonPrompt = eventType !== 'sp' && scoreNum <= anonLimit; // SP は匿名なし
   if (needsAnonPrompt) {
     document.getElementById('anon-modal').style.display = 'flex';
     lockBodyScroll();
@@ -431,7 +438,7 @@ async function doSubmit(isAnon) {
 
   const formData = new FormData();
   formData.append('event_id', eventId);
-  formData.append('attribute', attrInput.value);
+  formData.append('attribute', isSpSelected() ? 'SP' : attrInput.value);
   formData.append('score', score);
   formData.append('is_anonymous', isAnon);
   if (imageFile) formData.append('image', imageFile);
@@ -449,7 +456,7 @@ async function doSubmit(isAnon) {
     showPreview(null);
     document.getElementById('youtube-input').value = '';
     loadMyScores();
-    if (typeof maybeShowMultiAttrTip === 'function') maybeShowMultiAttrTip(eventId);
+    if (typeof maybeShowMultiAttrTip === 'function' && !isSpSelected()) maybeShowMultiAttrTip(eventId);
   } catch (err) {
     showToast(err.message, 'error');
   } finally {

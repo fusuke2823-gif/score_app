@@ -23,6 +23,10 @@ function poolSettings(p) {
 let isPulling = false;
 let currentPoints = 0;
 let currentGp = 0;
+let currentSp = 0;
+const isSpPool = p => !!(p && p.currency === 'sp');
+// SPガチャでバナー画像がないときの背景（緑）
+const SP_POOL_BG = 'linear-gradient(135deg, rgba(71,192,112,0.55), rgba(14,40,30,0.95) 70%)';
 
 let selectedPoolId = null;
 let gPools = [];
@@ -40,6 +44,10 @@ async function init() {
     gPools = pools;
     currentPoints = myData.points;
     currentGp = myData.gp || 0;
+    currentSp = myData.sp || 0;
+    // SP の残りは、SPガチャがあるか SP を持っているときだけ出す
+    document.getElementById('wl-sp').style.display = pools.some(isSpPool) || currentSp > 0 ? '' : 'none';
+    updateSpDisplay(currentSp);
     updatePointsDisplay(currentPoints);
     updateGpDisplay(currentGp);
     renderPoolSelector(pools);
@@ -71,7 +79,7 @@ async function init() {
 // 単発・10連のボタン：画像の下の帯に、選んでいるガチャのコストを重ねる
 const PULL_BTN_IMG = { single: '/img/gacha_btn_single.webp', multi: '/img/gacha_btn_multi.webp' };
 // 10連は最後の1枚の確定（S以上／SS）も添える
-const pullCostText = (type, cost, guarantee = gSettings?.last_guarantee) => (cost == null ? '' : type === 'multi' ? `${cost}pt<small>${guarantee === 'SS' ? t('gacha.ss_guarantee') : t('gacha.s_guarantee')}</small>` : `${cost}pt`);
+const pullCostText = (type, cost, guarantee = gSettings?.last_guarantee) => (cost == null ? '' : isSpPool(gPools.find(x => x.id === selectedPoolId)) ? `${cost}SP<small>${t('gacha.ss_guarantee')}</small>` : type === 'multi' ? `${cost}pt<small>${guarantee === 'SS' ? t('gacha.ss_guarantee') : t('gacha.s_guarantee')}</small>` : `${cost}pt`);
 // 選んでいるガチャで、あと何回引けるか（回数制限がなければ Infinity）
 function pullsLeft() {
   const p = gPools.find(x => x.id === selectedPoolId);
@@ -136,6 +144,26 @@ function refreshPullButtons() {
     btn.hidden = locked || !!(p && p.pull_types && p.pull_types !== type);
     btn.disabled = isPulling || left <= 0 || locked;
   });
+  // SPガチャ：すべて持っていれば押せない。SP が足りないときも押せない（どちらも下に書く）
+  const sp = isSpPool(p);
+  let note = document.getElementById('gx-sp-note');
+  if (!note) {
+    note = document.createElement('div');
+    note.id = 'gx-sp-note';
+    note.className = 'gx-sp-note';
+    document.querySelector('.gacha-pull-btns').insertAdjacentElement('afterend', note);
+  }
+  note.hidden = !sp;
+  if (sp) {
+    const btn = document.getElementById('btn-single');
+    if (p.sp_left <= 0) {
+      btn.disabled = true;
+      note.innerHTML = `<span class="gx-sp-done">${CHECK_SVG}すべて所持済み</span>`;
+    } else {
+      if (currentSp < p.single_cost) btn.disabled = true;
+      note.innerHTML = `まだ持っていない SS・SSR から1枚（残り <b>${p.sp_left}</b> 種）${currentSp < p.single_cost ? `<br>SP が足りません（あと ${(p.single_cost - currentSp).toLocaleString()}SP）` : ''}`;
+    }
+  }
   let el = document.getElementById('gx-pull-limit');
   if (!el) {
     el = document.createElement('div');
@@ -152,7 +180,7 @@ function updatePullButtons() {
     const btn = document.getElementById(id);
     const cost = gSettings[type + '_cost'];
     btn.querySelector('.gbtn-cost').innerHTML = pullCostText(type, cost);
-    btn.querySelector('img').alt = `${type === 'multi' ? t('gacha.multi') : t('gacha.single')} ${cost}pt`;
+    btn.querySelector('img').alt = `${type === 'multi' ? t('gacha.multi') : t('gacha.single')} ${cost}${isSpPool(gPools.find(x => x.id === selectedPoolId)) ? 'SP' : 'pt'}`;
   });
   refreshPullButtons();
 }
@@ -189,8 +217,20 @@ function updateRateInfo(settings, pickupIcons) {
     <p class="gx-rate-note">${rateNote}</p>`;
 }
 
+// SPガチャの排出率の欄：確率ではなく出方を書く
+function updateSpRateInfo(p) {
+  document.getElementById('gx-rate-mini').innerHTML = '<i class="rb-SS" style="width:100%"></i>';
+  document.getElementById('rate-info').innerHTML = `
+    <div class="gx-rate-bar"><i class="rb-SS" style="width:100%"></i></div>
+    <div class="gx-rate-row"><span class="gx-rate-rar r-SS">SS</span><span class="gx-rate-label">SS・SSR（未所持のみ）</span><span class="gx-rate-pct">100<small>%</small></span></div>
+    <p class="gx-rate-note">1回 ${p.single_cost}SP の単発のみ。このガチャの SS・SSR のうち、まだ持っていないアイコンから均等に1枚出ます。すべて持っているときは引けません。</p>`;
+}
+
 function updatePointsDisplay(pts) {
   document.getElementById('my-points').textContent = Number(pts).toLocaleString('ja-JP');
+}
+function updateSpDisplay(sp) {
+  document.getElementById('my-sp').textContent = Number(sp).toLocaleString('ja-JP');
 }
 function updateGpDisplay(gp) {
   document.getElementById('my-gp').textContent = Number(gp).toLocaleString('ja-JP');
@@ -247,7 +287,7 @@ function poolBannerHTML(p, idx) {
   if (p.image_url) {
     visual = `<div class="pool-banner-bg" style="background-image:url('${escHtml(mediumUrl(p.image_url))}')"></div>`;
   } else {
-    visual = `<div class="pool-banner-bg" style="background-image:${POOL_FALLBACK_BG[idx % POOL_FALLBACK_BG.length]}"></div>`
+    visual = `<div class="pool-banner-bg" style="background-image:${isSpPool(p) ? SP_POOL_BG : POOL_FALLBACK_BG[idx % POOL_FALLBACK_BG.length]}"></div>`
       + (pickups.length ? poolFanHTML(pickups) : `<div class="pool-mark">${uiIcon('sparkle', 150)}</div>`);
   }
   // バナー画像があるときだけ右下にピックアップを並べる（画像なしは扇で見せているので重複させない）
@@ -263,7 +303,7 @@ function poolBannerHTML(p, idx) {
       ${poolTimeChip(p.end_at)}
       <div class="pool-bottom">
         <div style="min-width:0;flex:1">
-          ${isLocked(p) || p.last_unowned || p.is_rerun ? `<div class="pool-tags">${p.is_rerun ? `<span class="pool-rerun">${RERUN_SVG}${t('gacha.rerun')}</span>` : ''}${isLocked(p) ? `<span class="pool-lock">${ENTRY_LOCK_SVG}${t('gacha.locked')}</span>` : ''}${p.last_unowned ? `<span class="pool-unowned">${UNOWNED_SVG}${t('gacha.unowned')}</span>` : ''}</div>` : ''}
+          ${isLocked(p) || p.last_unowned || p.is_rerun || isSpPool(p) ? `<div class="pool-tags">${isSpPool(p) ? '<span class="pool-sp">SP</span>' : ''}${p.is_rerun ? `<span class="pool-rerun">${RERUN_SVG}${t('gacha.rerun')}</span>` : ''}${isLocked(p) ? `<span class="pool-lock">${ENTRY_LOCK_SVG}${t('gacha.locked')}</span>` : ''}${p.last_unowned ? `<span class="pool-unowned">${UNOWNED_SVG}${t('gacha.unowned')}</span>` : ''}</div>` : ''}
           <div class="pool-name">${escHtml(p.name)}</div>
           ${p.description ? `<div class="pool-desc">${escHtml(p.description)}</div>` : ''}
         </div>
@@ -297,12 +337,12 @@ function renderPoolSelector(pools) {
   tabs.hidden = pools.length < 2;
   // 札はバナー画像があればそれを、なければピックアップを縦に切って並べる
   tabs.innerHTML = pools.map((p, i) => {
-    const bg = p.image_url ? `url('${escHtml(thumbUrl(p.image_url))}')` : POOL_FALLBACK_BG[i % POOL_FALLBACK_BG.length];
+    const bg = p.image_url ? `url('${escHtml(thumbUrl(p.image_url))}')` : isSpPool(p) ? SP_POOL_BG : POOL_FALLBACK_BG[i % POOL_FALLBACK_BG.length];
     return `<button type="button" class="gx-ptab" role="tab" data-pool="${p.id}" onclick="selectPool(${p.id})">
       <span class="gx-ptab-thumb" style="background-image:${bg}">${!p.image_url && (p.pickup_icons || []).length
         ? `<span class="gx-ptab-icons">${ptabSlicesHTML(p.pickup_icons.slice(0, 3))}${p.pickup_icons.length > 3 ? `<em>+${p.pickup_icons.length - 3}</em>` : ''}</span>`
         : !p.image_url ? `<span class="gx-ptab-mark">${uiIcon('sparkle', 22)}</span>` : ''}</span>
-      <span class="gx-ptab-name">${p.is_rerun ? `<i class="gx-ptab-rerun">${t('gacha.rerun')}</i>` : ''}${isLocked(p) ? `<i class="gx-ptab-lock">${ENTRY_LOCK_SVG}</i>` : ''}${escHtml(p.name)}</span>
+      <span class="gx-ptab-name">${isSpPool(p) ? '<i class="gx-ptab-sp">SP</i>' : ''}${p.is_rerun ? `<i class="gx-ptab-rerun">${t('gacha.rerun')}</i>` : ''}${isLocked(p) ? `<i class="gx-ptab-lock">${ENTRY_LOCK_SVG}</i>` : ''}${escHtml(p.name)}</span>
     </button>`;
   }).join('');
   selectPool(pools[0].id);
@@ -330,7 +370,8 @@ function selectPool(poolId) {
   // 排出率をそのガチャの確率・ピックアップに更新
   const pickupIcons = p ? (p.pickup_icons || []) : [];
   gSettings = poolSettings(p);
-  if (gSettings) updateRateInfo(gSettings, pickupIcons);
+  if (isSpPool(p)) updateSpRateInfo(p);
+  else if (gSettings) updateRateInfo(gSettings, pickupIcons);
   updatePullButtons();
   // GP交換（そのガチャを引いた回数・PU対応）を更新
   loadExchangeList();
@@ -554,6 +595,14 @@ async function doPull(type) {
     if (overlayOpen) openGxOverlay(title);
     const body = selectedPoolId ? JSON.stringify({ pool_id: selectedPoolId }) : '{}';
     const res = await apiFetch(`/gacha/pull/${type}`, { method: 'POST', body });
+    // SPガチャ：SP を減らして、残りの種類を数え直す（pt・GP は動かない）
+    if (res.new_sp != null) {
+      currentSp = res.new_sp;
+      updateSpDisplay(currentSp);
+      const sp = gPools.find(x => x.id === selectedPoolId);
+      if (sp) sp.sp_left = res.sp_left;
+      res.new_points = currentPoints;
+    }
     // 回数制限のあるガチャは、引いた回数を数え直す（もう一度引くボタンにも効く）
     const pp = gPools.find(x => x.id === selectedPoolId);
     if (pp && pp.pull_limit != null) pp.my_pulls = (pp.my_pulls || 0) + 1;

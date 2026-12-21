@@ -66,6 +66,29 @@
 .event-card.ev:hover { border-color:color-mix(in srgb, var(--tc) 70%, transparent); background:linear-gradient(110deg, rgba(34,30,66,0.88), rgba(18,16,40,0.82)); }
 .event-card.ev.t-seraph { --tc:#4fc3f7; }
 .event-card.ev.t-ex { --tc:#b46cff; }
+.event-card.ev.t-sp { --tc:#8ee07f; background:linear-gradient(110deg, rgba(60,140,80,0.24), rgba(14,24,32,0.86) 62%); border-color:rgba(142,224,127,0.3); }
+.event-card.ev.t-sp:hover { background:linear-gradient(110deg, rgba(70,160,92,0.3), rgba(16,28,36,0.88) 62%); }
+/* 恒常 / SP の切り替え */
+.sp-sw { margin-left:auto; }
+.sp-sw.sp-mode { margin-left:0; } /* 「?」が左に並ぶとき */
+.sp-sw.pill-tabs > button { font-weight:bold; }
+.sp-sw.pill-tabs > button.sp-on { background:var(--sp-grad); color:var(--sp-ink); box-shadow:0 0 10px rgba(110,220,120,0.45); }
+.sp-sw .sp-dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--sp); box-shadow:0 0 6px rgba(142,224,127,0.9); margin-left:3px; vertical-align:2px; }
+.sp-sw .sp-on .sp-dot { background:var(--sp-ink); box-shadow:none; }
+.sp-help { margin-left:auto; display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; flex-shrink:0; border-radius:50%; border:1px solid rgba(142,224,127,0.5); color:var(--sp); font-weight:bold; font-size:0.8rem; background:transparent; cursor:pointer; }
+.sp-help:hover { background:rgba(142,224,127,0.12); }
+/* SP イベントとは */
+.sp-box .fl-head > svg { color:var(--sp); }
+.sp-hero { margin:4px 0 14px; padding:14px; border-radius:12px; background:linear-gradient(135deg, rgba(142,224,127,0.18), rgba(63,184,106,0.06)); border:1px solid rgba(142,224,127,0.3); text-align:center; }
+.sp-hero b { display:block; font-family:"Orbitron",sans-serif; font-size:1.3rem; letter-spacing:0.12em; color:var(--sp); }
+.sp-hero span { font-size:0.82rem; color:var(--text-secondary); }
+.sp-pts { display:flex; flex-direction:column; gap:12px; }
+.sp-pt { display:flex; gap:10px; align-items:flex-start; }
+.sp-pt > i { flex-shrink:0; width:26px; height:26px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:900; font-size:0.78rem; color:var(--sp-ink); background:var(--sp-grad); }
+.sp-pt > div { font-size:0.84rem; line-height:1.55; }
+.sp-pt small { display:block; color:var(--text-muted); font-size:0.74rem; }
+.sp-pt .sp-chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+.sp-box .fl-foot .btn-primary { background:var(--sp-grad); color:var(--sp-ink); }
 .event-card.ev.ended { filter:saturate(0.75); }
 .event-card.ev.ended .ev-name { color:rgba(232,232,240,0.82); }
 .ev-body { flex:1; min-width:0; }
@@ -183,6 +206,7 @@
 .ms-row.ready .ms-k { font-family:inherit; color:#fff; font-weight:900; letter-spacing:0.04em; font-size:0.68rem; }
 .ms-rw { display:inline-flex; align-items:center; gap:4px; font-family:"Orbitron",sans-serif; font-size:0.72rem; font-weight:700; color:#fff; white-space:nowrap; }
 .ms-rw i { width:16px; height:16px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-style:normal; font-size:0.48rem; font-weight:900; color:#06202c; background:rgba(94,226,255,0.9); }
+.ms-rw.sp i { background:var(--sp-grad); color:var(--sp-ink); font-size:0.42rem; }
 .ms-rw-sub { font-size:0.6rem; font-weight:bold; color:#ffd76a; margin-top:-2px; }
 .ms-rw.item { flex-direction:column; gap:2px; max-width:100%; box-sizing:border-box; padding:0 6px; font-family:inherit; font-size:0.64rem; line-height:1.25; text-align:center; white-space:normal; color:#ffd76a; }
 .ms-rw.item svg { flex-shrink:0; }
@@ -311,6 +335,32 @@
   <div id="filter-bar" style="display:none;align-items:center;gap:8px;margin-bottom:14px">
     <button type="button" id="filter-open-btn" class="fl-btn" onclick="openFilterModal()"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="filter.title">フィルター</span></button>
     <button type="button" id="filter-reset-btn" class="fl-clear" hidden onclick="resetFilters()"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><span data-i18n="filter.reset">リセット</span></button>
+    <button type="button" id="sp-help-btn" class="sp-help" style="display:none" onclick="openSpHelp()" aria-label="SPイベントとは">?</button>
+    <div class="pill-tabs pill-sm sp-sw" id="sp-sw" style="display:none">
+      <button type="button" id="sp-sw-normal" onclick="setSpMode(false)">恒常</button>
+      <button type="button" id="sp-sw-sp" onclick="setSpMode(true)">SP</button>
+    </div>
+  </div>
+
+  <!-- SP イベントとは（初めて SP を開いたとき・「?」） -->
+  <div id="sp-modal" class="fl-modal" hidden onclick="if(event.target===this)closeSpHelp()">
+    <div class="fl-box sp-box" role="dialog" aria-modal="true" aria-labelledby="sp-modal-title">
+      <div class="fl-head">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z"/></svg>
+        <span id="sp-modal-title">SP イベントとは</span>
+        <button type="button" class="fl-x" onclick="closeSpHelp()" aria-label="close"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="fl-body">
+        <div class="sp-hero"><b>SP EVENT</b><span>いつものスコアアタックを、回ごとの特別なルールで</span></div>
+        <div class="sp-pts">
+          <div class="sp-pt"><i>1</i><div>ルールは回ごとに変わります<small>カードの札がその回のルールです</small><div class="sp-chips"><span class="sp-chip">AI操作</span><span class="sp-chip">ニアピン 1,500,000</span><span class="sp-chip">ロースコア</span></div></div></div>
+          <div class="sp-pt"><i>2</i><div>1位の決まり方も回ごとに変わります<small>ランキングの見出しに書いてあります</small></div></div>
+          <div class="sp-pt"><i>3</i><div>順位に応じて <b style="color:var(--sp)">SP</b> がもらえます<small>SPガチャで使えます</small></div></div>
+          <div class="sp-pt"><i>4</i><div>レート・シーズン・戦績グラフには入りません<small>恒常のスコアアタックとは別に楽しめます</small></div></div>
+        </div>
+      </div>
+      <div class="fl-foot"><button type="button" class="btn btn-primary" onclick="closeSpHelp()">わかった</button></div>
+    </div>
   </div>
 
   <!-- ミッション（トップに重ねる） -->
@@ -363,7 +413,11 @@
       <!-- 一番上の項目の番号が、タイトル下に出るバージョンになる（更新したら上に足す） -->
       <div id="version-list" hidden>
         <div style="padding:12px 0;border-bottom:1px solid var(--border)">
-          <div style="font-weight:bold;font-size:0.95rem;color:var(--accent);margin-bottom:4px">ver 3.05.00</div>
+          <div style="font-weight:bold;font-size:0.95rem;color:var(--accent);margin-bottom:4px">ver 3.06.00</div>
+          <div style="font-size:0.85rem;color:var(--text)">・SPイベントを追加（回ごとの特別なルールで遊ぶイベント。TOPの「恒常 / SP」で切り替え）<br>・ルールは縛り（AI操作など）・ニアピン（目標のスコアに近い順）・ロースコア（倒したうえで低い順）<br>・SPイベントは属性なしで1人1つ投稿。レート・シーズン・戦績グラフには入りません<br>・新しい通貨「SP」を追加（SPイベントの参加ミッションと順位でもらえます）<br>・ガチャにSPガチャを追加（100SPで単発。まだ持っていないSS・SSRから1枚）</div>
+        </div>
+        <div style="padding:12px 0;border-bottom:1px solid var(--border)">
+          <div style="font-weight:bold;font-size:0.95rem;margin-bottom:4px">ver 3.05.00</div>
           <div style="font-size:0.85rem;color:var(--text)">・ミッションの追加（TOPのボタンから。イベント・マンスリー・シーズン・累計）<br>・最終配布の参加ボーナスをイベントのミッションに移動（スコアアタック#107から。投稿・2属性・3属性で受け取り）<br>・討伐ガチャの限定アイコンをマンスリーのミッションから受け取る形に<br>・シーズン終了時のランク報酬をシーズンのミッションから受け取る形に（2026冬シーズンから）<br>・新規登録ボーナスを累計のミッションから受け取る形に<br>・TOPのお知らせのボタンを右上に移動<br>・パスワードの条件を変更（8文字以上・英字と数字の両方・IDと別。今のパスワードはそのまま使えます）</div>
         </div>
         <div style="padding:12px 0;border-bottom:1px solid var(--border)">
@@ -758,6 +812,41 @@ function closeVersionModal() {
 }
 
 let allEvents = [];
+// 恒常 / SP のどちらを見ているか（このタブを開いているあいだは覚えておく）
+let spMode = sessionStorage.getItem('top_sp') === '1';
+function syncSpSwitch() {
+  const sps = allEvents.filter(e => e.event_type === 'sp');
+  // SP イベントがひとつもないうちは切り替えを出さない
+  if (!sps.length) spMode = false;
+  const now = new Date();
+  const live = sps.some(e => (!e.submission_start || new Date(e.submission_start) <= now) && (!e.submission_end || new Date(e.submission_end) > now));
+  // .fl-btn・.pill-tabs は display を持つので hidden では消えない
+  document.getElementById('sp-sw').style.display = sps.length ? '' : 'none';
+  const n = document.getElementById('sp-sw-normal'), p = document.getElementById('sp-sw-sp');
+  n.classList.toggle('active', !spMode);
+  p.classList.toggle('sp-on', spMode);
+  document.getElementById('sp-sw').classList.toggle('sp-mode', spMode);
+  p.innerHTML = `SP${live ? '<i class="sp-dot"></i>' : ''}`;
+  document.getElementById('sp-help-btn').style.display = spMode ? '' : 'none';
+  document.getElementById('filter-open-btn').style.display = spMode ? 'none' : '';
+  if (spMode) document.getElementById('filter-reset-btn').hidden = true;
+  else updateFilterBar();
+}
+// SP の何回目か（第N回は全イベント通しの番号なので、SP どうしで数え直す）
+function spNo(e) { return allEvents.filter(x => x.event_type === 'sp' && x.event_number <= e.event_number).length; }
+function setSpMode(on) {
+  if (spMode === on) return;
+  spMode = on;
+  sessionStorage.setItem('top_sp', on ? '1' : '0');
+  syncSpSwitch();
+  renderEvents();
+  if (on && !localStorage.getItem('sp_help_seen')) openSpHelp();
+}
+function openSpHelp() {
+  localStorage.setItem('sp_help_seen', '1');
+  document.getElementById('sp-modal').hidden = false;
+}
+function closeSpHelp() { document.getElementById('sp-modal').hidden = true; }
 
 const ALL_TYPES = ['score', 'ex', 'seraph'];
 const TYPE_LABEL_KEY = { score: 'filter.score_attack', seraph: 'filter.seraph', ex: 'filter.score_attack_ex' };
@@ -774,6 +863,7 @@ const filterState = {
 };
 
 function getEventType(e) {
+  if (e.event_type === 'sp') return 'sp';
   if (e.event_type === 'score_attack_ex') return 'ex';
   // 中国語の表示ではイベント名が公式の呼び名（積分挑戰・熾天使遭遇戰）に置き換わっているので、そちらでも見分ける
   if (/スコアアタック|積分挑戰/.test(e.name)) return 'score';
@@ -896,7 +986,10 @@ function resetFilters(keepOpen) {
 }
 
 function filterEvents() {
+  // SP のタブは SP イベントだけ（フィルターは使わない）
+  if (spMode) return allEvents.filter(e => e.event_type === 'sp');
   return allEvents.filter(e => {
+    if (e.event_type === 'sp') return false;
     // empty or all selected = no filter
     if (filterState.types.size > 0 && filterState.types.size < ALL_TYPES.length) {
       if (!filterState.types.has(getEventType(e))) return false;
@@ -945,6 +1038,7 @@ const msReady = m => !!m.done;
 const msItemIco = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>';
 const MS_ITEM = { title: '称号', frame: 'フレーム', icon: 'アイコン' };
 function msReward(rw) {
+  if (rw.sp) return `<span class="ms-rw sp"><i>SP</i>${rw.sp.toLocaleString()}</span>`;
   if (rw.pt) return `<span class="ms-rw"><i>pt</i>${rw.pt.toLocaleString()}</span>${rw.title ? '<span class="ms-rw-sub">＋称号</span>' : ''}`;
   return `<span class="ms-rw item">${msItemIco}${MS_ITEM[rw.item]}</span>`;
 }
@@ -1006,7 +1100,8 @@ async function loadMissions() {
 async function msClaim(body) {
   try {
     const r = await apiFetch('/missions/claim', { method: 'POST', body: JSON.stringify(body) });
-    if (r.points) showToast(`${r.points.toLocaleString()}pt を受け取りました`);
+    const got = [r.points ? `${r.points.toLocaleString()}pt` : '', r.sp ? `${r.sp.toLocaleString()}SP` : ''].filter(Boolean);
+    if (got.length) showToast(`${got.join('・')} を受け取りました`);
     if (typeof _nmLoadedAt !== 'undefined') _nmLoadedAt = 0; // メニューのpt を読み直す
     await loadMissions();
     if (r.items?.length) msShowItem(r.items[0], `<div class="ms-pop-got">受け取りました${r.items.length > 1 ? `（ほか${r.items.length - 1}件）` : ''}</div>`, true);
@@ -1045,11 +1140,11 @@ function renderEvents() {
   const el = document.getElementById('content');
   const filtered = filterEvents();
   if (filtered.length === 0) {
-    el.innerHTML = `<div class="empty-state"><div class="empty-state-icon">${uiIcon('search')}</div><p>${t('filter.no_match')}</p></div>`;
+    el.innerHTML = `<div class="empty-state"><div class="empty-state-icon">${uiIcon(spMode ? 'list' : 'search')}</div><p>${spMode ? 'SP イベントはまだありません' : t('filter.no_match')}</p></div>`;
     return;
   }
   const now = new Date();
-  const TYPE_TAG = { score: 'SCORE ATTACK', ex: 'SCORE ATTACK EX', seraph: 'ENCOUNTER', other: 'EVENT' };
+  const TYPE_TAG = { score: 'SCORE ATTACK', ex: 'SCORE ATTACK EX', seraph: 'ENCOUNTER', sp: 'SP EVENT', other: 'EVENT' };
   el.innerHTML = `<div class="event-grid">${filtered.map((e, i) => {
     const start = e.submission_start ? new Date(e.submission_start) : null;
     const end = e.submission_end ? new Date(e.submission_end) : null;
@@ -1069,13 +1164,14 @@ function renderEvents() {
     <a class="event-card ev t-${type}${ended ? ' ended' : ''}${statusCls ? ' live' : ''}" href="/ranking.html?id=${e.id}" style="--d:${(0.3 + Math.min(i, 10) * 0.05).toFixed(2)}s;animation-delay:var(--d);--ev-delay:2.4s">
       <span class="ev-sweep"></span>
       <span class="ev-shine"></span>
-      ${(e.name.match(/#\s*(\d+)/) || [])[1] ? `<span class="ev-num">#${e.name.match(/#\s*(\d+)/)[1]}</span>` : ''}
+      ${type === 'sp' ? `<span class="ev-num">SP${spNo(e)}</span>` : (e.name.match(/#\s*(\d+)/) || [])[1] ? `<span class="ev-num">#${e.name.match(/#\s*(\d+)/)[1]}</span>` : ''}
       <div class="ev-body">
-        <div class="ev-type">${TYPE_TAG[type]}</div>
+        <div class="ev-type">${type === 'sp' ? spTypeTag(e) : TYPE_TAG[type]}</div>
         <div class="ev-name">${escHtml(e.name)}</div>
         <div class="ev-meta">
+          ${type === 'sp' ? `<span class="sp-chip">${escHtml(spChipText(e))}</span>` : ''}
           ${statusLabel ? `<span class="ev-status ${statusCls}">${statusLabel}</span>` : ''}
-          ${e.first_enemy_weak ? e.first_enemy_weak.split(',').filter(Boolean).map(a => attrBadge(a.trim(), true)).join('') : ''}
+          ${type !== 'sp' && e.first_enemy_weak ? e.first_enemy_weak.split(',').filter(Boolean).map(a => attrBadge(a.trim(), true)).join('') : ''}
         </div>
       </div>
       ${e.first_enemy_image ? `<div class="ev-enemy"><img src="${escHtml(thumbUrl(e.first_enemy_image))}" alt=""></div>` : ''}
@@ -1097,6 +1193,7 @@ async function load() {
       return;
     }
     document.getElementById('filter-bar').style.display = 'flex';
+    syncSpSwitch();
     renderEvents();
   } catch (err) {
     showAlert('#alert', err.message);

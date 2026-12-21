@@ -65,7 +65,7 @@ router.get('/final-distributions/recent', authenticateToken, async (req, res) =>
               ) AS awarded_titles
        FROM events e
        LEFT JOIN ext_distribution_details dd ON dd.event_id = e.id AND dd.user_id = $1
-       WHERE e.points_distributed_external = TRUE
+       WHERE e.points_distributed_external = TRUE AND e.event_type <> 'sp'
          AND e.points_distributed_external_at IS NOT NULL
          AND e.points_distributed_external_at > NOW() - INTERVAL '7 days'
        ORDER BY e.points_distributed_external_at DESC`,
@@ -147,10 +147,18 @@ router.get('/:id', optionalAuth, async (req, res) => {
 // ランキング取得
 router.get('/:id/ranking', optionalAuth, async (req, res) => {
   const { attributes, scope } = req.query;
-  const selectedAttrs = attributes !== undefined
+  // SPイベントは属性なし（'SP' の1枠）。並べ方はルールで変わる：高い順・目標に近い順・低い順
+  const evRow = (await pool.query('SELECT event_type, sp_rule, sp_target FROM events WHERE id = $1', [req.params.id]).catch(() => ({ rows: [] }))).rows[0];
+  const isSp = evRow?.event_type === 'sp';
+  const spRule = isSp ? (evRow.sp_rule || 'high') : null;
+  const target = spRule === 'near' ? Number(evRow.sp_target) || 0 : 0;
+  const selectedAttrs = isSp ? ['SP'] : attributes !== undefined
     ? attributes.split(',').filter(Boolean)
     : ['火', '氷', '雷', '光', '闇', '無'];
   if (selectedAttrs.length === 0) return res.json([]);
+  const order = spRule === 'near' ? 'ABS(bs.approved_score - $5::bigint) ASC, bs.updated_at ASC'
+    : spRule === 'low' ? 'bs.approved_score ASC, bs.updated_at ASC'
+    : 'bs.approved_score DESC';
 
   // スコープ判定: internal（内部）は認証済み内部ユーザーのみ
   const isInternalScope = scope === 'internal';
@@ -187,11 +195,13 @@ router.get('/:id/ranking', optionalAuth, async (req, res) => {
         WHERE s.event_id = $1
           AND s.attribute = ANY($2)
           AND s.approved_score IS NOT NULL
+          ${spRule === 'low' ? 'AND s.approved_score > 0' : ''}
           AND (CASE WHEN $3 = 'internal' THEN s.ranking_scope IN ('public', 'internal') ELSE s.ranking_scope IN ('public', 'external') END)
         ORDER BY s.user_id, s.approved_score DESC
       )
       SELECT
-        RANK() OVER (ORDER BY bs.approved_score DESC) AS rank,
+        RANK() OVER (ORDER BY ${order}) AS rank,
+        CASE WHEN $6 THEN ABS(bs.approved_score - $5::bigint) ELSE NULL END AS sp_diff,
         bs.user_id,
         bs.username,
         bs.oshi_character,
@@ -221,8 +231,8 @@ router.get('/:id/ranking', optionalAuth, async (req, res) => {
       LEFT JOIN titles te ON bs.equipped_title_id = te.id
       LEFT JOIN frames f ON bs.equipped_frame_id = f.id
       LEFT JOIN gacha_icons gi ON bs.equipped_icon_id = gi.id
-      ORDER BY bs.approved_score DESC`,
-      [req.params.id, selectedAttrs, scope || 'public', showIcons]
+      ORDER BY ${order}`,
+      [req.params.id, selectedAttrs, scope || 'public', showIcons, target, spRule === 'near']
     );
     res.json(result.rows.map(r => ({ ...r, approved_image_url: optimizeUrl(r.approved_image_url), equipped_icon_url: optimizeUrl(r.equipped_icon_url) })));
   } catch (err) {

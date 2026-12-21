@@ -90,7 +90,7 @@ router.get('/season', async (req, res) => {
 router.get('/me/menu', authenticateToken, async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT u.points, u.gp, u.comp_rank, u.s_rate, u.x_rate,
+      `SELECT u.points, u.gp, u.sp, u.comp_rank, u.s_rate, u.x_rate,
               CASE WHEN u.comp_rank = 'Ex' THEN
                 (SELECT COUNT(*) + 1 FROM users u2 WHERE u2.comp_rank IN ('Ex','Legend') AND ${rateAbove('u2', 'u')})
               ELSE NULL END AS ex_rank,
