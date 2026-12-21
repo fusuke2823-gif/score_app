@@ -5,6 +5,7 @@ const { authenticateToken, optionalAuth } = require('../middleware/auth');
 const { frameByClass, getFrameStats, condProgress } = require('../utils/frames');
 const { seasonByKey } = require('../utils/seasons');
 const { SP_EX_SP, SP_EX_PT, addSp } = require('../utils/sp');
+const SP_EXCHANGE_PAUSED = true; // SP→pt の交換を止めている（ショップの SP のタブも非表示）
 
 // 購入可能な称号一覧（ログイン不要）
 router.get('/titles', async (req, res) => {
@@ -336,6 +337,8 @@ router.get('/sp', authenticateToken, async (req, res) => {
 
 // SP を pt に交換（units 口。1口 = SP_EX_SP で SP_EX_PT）
 router.post('/sp/exchange', authenticateToken, async (req, res) => {
+  // SP のタブを一旦出さないあいだは交換も止める（再開するときはこの行を消す）
+  if (SP_EXCHANGE_PAUSED) return res.status(403).json({ error: '現在 SP の交換は停止中です' });
   const units = Number(req.body?.units);
   if (!Number.isInteger(units) || units < 1 || units > 100000) return res.status(400).json({ error: '交換する数を選んでください' });
   const cost = units * SP_EX_SP, gain = units * SP_EX_PT;
