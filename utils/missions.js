@@ -98,6 +98,7 @@ async function bossMissions(db, userId) {
 //   ・6回参加する 500pt（参加は最終配布が済んだ回で数える。レートの計算と同じ）
 //   ・すべての回に参加する 1000pt（回の数はシーズンが終わるまで決まらないので、締めてから受け取れる）
 //   ・最終ランクの報酬（以前は締めたときに自動で渡していた。額と LEGEND の称号は締めたときに season_states に記録してある）
+//     シーズン中は「○○で終える」をランクごとにすべて「シーズン後」として出す（今のランクの行はバーが埋まる）。締めたら終えたランクの1つだけが受け取れる
 //   ・シーズンが終わったら、達成していないものは消える
 const SEASON_PARTICIPATE = { n: 6, pt: 500 };
 const SEASON_ALL_PT = 1000;
@@ -131,10 +132,16 @@ async function seasonMissions(db, userId) {
       done: n >= SEASON_PARTICIPATE.n, rw: { pt: SEASON_PARTICIPATE.pt } });
     push(`season:${s.key}:all`, { name: `「${s.name}」のすべての回に参加する`, cur: Math.min(n, total), max: Math.max(total, 1),
       done: fin && total > 0 && n >= total, wait: !fin, rw: { pt: SEASON_ALL_PT } });
+    const rankLabel = r => r === 'Legend' ? 'LEGEND' : r;
     if (fin && st.reward_points > 0) {
-      const rank = st.final_rank === 'Legend' ? 'LEGEND' : st.final_rank;
-      push(`season:${s.key}:rank`, { name: `「${s.name}」を${rank}で終える（最終ランクの報酬）`, cur: 1, max: 1, done: true,
+      push(`season:${s.key}:rank`, { name: `「${s.name}」を${rankLabel(st.final_rank)}で終える（最終ランクの報酬）`, cur: 1, max: 1, done: true,
         rw: { pt: st.reward_points, ...(st.reward_title ? { title: st.reward_title } : {}) } });
+    } else if (!fin) {
+      const now = n > 0 ? st.final_rank : null;
+      for (const r of ['C', 'B', 'A', 'S', 'X', 'Ex', 'Legend']) {
+        push(`season:${s.key}:rank:${r}`, { name: `「${s.name}」を${rankLabel(r)}で終える`, cur: r === now ? 1 : 0, max: 1,
+          done: false, wait: true, rw: { pt: S.SEASON_REWARD_POINTS[r], ...(r === 'Legend' ? { title: 'LEGEND' } : {}) } });
+      }
     }
   }
   return out;

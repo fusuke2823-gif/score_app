@@ -68,6 +68,8 @@
 .rk-act:hover { transform:translateY(-1px); box-shadow:0 0 20px rgba(255,77,101,0.75), inset 0 1px 0 rgba(255,255,255,0.4); }
 .rk-act.is-share { background:linear-gradient(110deg,#7b5cff,#3fa9ff); box-shadow:0 0 14px rgba(90,140,255,0.5), inset 0 1px 0 rgba(255,255,255,0.35); }
 .rk-act.is-share:hover { box-shadow:0 0 20px rgba(90,140,255,0.75), inset 0 1px 0 rgba(255,255,255,0.4); }
+/* 受付終了〜最終の配布まで：押せない「集計中」 */
+.rk-act.is-tally, .rk-act.is-tally:hover { background:rgba(255,255,255,0.08); color:var(--text-secondary); box-shadow:none; border:1px solid var(--border-light); cursor:default; transform:none; }
 .rk-act-ico { width:14px; height:14px; flex-shrink:0; }
 
 .rk-row #col-toggle { margin-bottom:0 !important; }
@@ -776,19 +778,29 @@ function showRankingToast(msg) {
   setTimeout(() => el.remove(), 3000);
 }
 
-// 投稿期間が終わったイベントでは「スコア投稿」を「結果を共有」に切り替える
+// 投稿期間が終わったイベントでは「スコア投稿」を、最終の配布（結果の通知）までは押せない「集計中」に、配布のあとは「結果を共有」に切り替える
 function isEventEnded() {
   return !!(_eventData && _eventData.submission_end && new Date() > new Date(_eventData.submission_end));
+}
+function isResultFinal() {
+  return !!(_eventData && _eventData.points_distributed_external);
 }
 function updateSubmitButton() {
   if (!isEventEnded()) return;
   const btn = document.getElementById('submit-btn');
+  if (!isResultFinal()) {
+    btn.classList.add('is-tally');
+    btn.disabled = true;
+    btn.innerHTML = '<svg class="rk-act-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>集計中';
+    return;
+  }
   btn.classList.add('is-share');
   btn.innerHTML = '<svg class="rk-act-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.75l7.73-8.835L1.254 2.25H8.08l4.259 5.632L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>結果を共有';
 }
 
 function goSubmit() {
   if (isEventEnded()) {
+    if (!isResultFinal()) return;
     if (!getUser()) {
       location.href = `/login.html?redirect=${encodeURIComponent(location.pathname + location.search)}`;
       return;

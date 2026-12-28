@@ -22,6 +22,7 @@
 .pq-img img { width:100%; height:100%; object-fit:contain; display:block; }
 .pq-info { display:flex; flex-direction:column; gap:8px; min-width:0; }
 .pq-score-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.pq-ai-fix { padding:4px 10px; font-size:0.78rem; white-space:nowrap; }
 .pending-score { font-size:1.6rem; font-weight:900; font-variant-numeric:tabular-nums; color:#fff; letter-spacing:0.01em; }
 .pq-prev { font-size:0.8rem; color:var(--text-muted); font-variant-numeric:tabular-nums; }
 .pq-prev b { font-weight:bold; }
@@ -265,10 +266,12 @@ async function loadPending() {
             <div id="score-display-${item.id}" class="pq-score-row">
               <span class="pending-score">${formatScore(item.pending_score)}</span>
               <button class="pq-icon-btn" onclick="startEditScore(${item.id})" title="スコアを修正" aria-label="スコアを修正">${PQ_PEN}</button>
+              ${hasAiDiff(item) ? `<button class="btn btn-secondary btn-sm pq-ai-fix" onclick="fixToAiScore(${item.id})">AIの値 ${formatScore(item.ai_extracted_score)} に直す</button>` : ''}
             </div>
             <div id="score-edit-${item.id}" style="display:none;align-items:center;gap:6px">
               <input type="number" class="form-input" id="score-input-${item.id}" style="width:170px" value="${item.pending_score}">
               <button class="btn btn-secondary btn-sm" onclick="cancelEditScore(${item.id})">戻す</button>
+              ${hasAiDiff(item) ? `<button class="btn btn-secondary btn-sm pq-ai-fix" onclick="fixToAiScore(${item.id})">AIの値に直す</button>` : ''}
             </div>
             ${item.approved_score ? `<div class="pq-prev">今の承認済み ${formatScore(item.approved_score)}　<b class="${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '+' : '−'}${formatScore(Math.abs(diff))}</b></div>` : '<div class="pq-prev">初めての投稿</div>'}
             <div class="pq-flags">
@@ -299,6 +302,15 @@ function startEditScore(id) {
   const input = document.getElementById(`score-input-${id}`);
   input.focus();
   input.select();
+}
+
+// AIが読み取った値が投稿の値と違うときだけ「AIの値に直す」を出す（直すのは入力欄だけ。承認は今までどおり承認ボタンで）
+const hasAiDiff = item => item.ai_extracted_score != null && Number(item.ai_extracted_score) !== Number(item.pending_score);
+function fixToAiScore(id) {
+  const item = _pendingById[id];
+  if (!item || item.ai_extracted_score == null) return;
+  startEditScore(id);
+  document.getElementById(`score-input-${id}`).value = Number(item.ai_extracted_score);
 }
 
 function cancelEditScore(id) {
