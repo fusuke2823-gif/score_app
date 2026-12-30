@@ -86,6 +86,18 @@
 .sb-yt-toggle { background:none; border:none; padding:2px 0; color:var(--text-secondary); font:inherit; font-size:0.84rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
 .sb-yt-toggle:hover { color:var(--text-primary); }
 .sb-yt-box[hidden] { display:none; }
+/* 前の動画：その属性に動画付きのスコアがあり、新しい動画を付けないときだけ出す */
+.sb-prev-yt { margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(255,68,68,0.07); border:1px solid rgba(255,68,68,0.25); font-size:0.82rem; }
+.sb-prev-yt[hidden] { display:none; }
+.sb-prev-yt-head { display:flex; align-items:center; gap:6px; color:var(--text-secondary); }
+.sb-prev-yt-head svg { color:#ff4444; flex-shrink:0; }
+.sb-prev-yt label { display:flex; align-items:center; gap:8px; margin-top:8px; cursor:pointer; color:var(--text-primary); font-weight:bold; }
+.sb-prev-yt input { width:16px; height:16px; accent-color:#ff4d65; flex-shrink:0; }
+.sb-prev-yt-guide { margin:8px 0 0 24px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.12); font-size:0.78rem; color:var(--text-secondary); }
+.sb-prev-yt-guide > div { display:flex; align-items:flex-start; gap:6px; }
+.sb-prev-yt-guide span { flex:1; min-width:0; }
+.sb-prev-yt-guide b { flex-shrink:0; min-width:34px; padding:1px 6px; border-radius:6px; font-size:0.7rem; text-align:center; background:rgba(255,255,255,0.1); color:var(--text-primary); }
+.sb-prev-yt-guide b.must { background:rgba(255,77,101,0.22); color:#ff8c9c; }
 
 #submit-btn { padding:13px; font-size:1rem; box-shadow:0 6px 18px rgba(255,77,101,0.35); }
 
@@ -161,6 +173,13 @@
             <input class="form-input" type="url" id="youtube-input" placeholder="例: https://www.youtube.com/watch?v=...">
             <div class="form-hint" data-i18n="submit.yt_hint">YouTubeのURLのみ入力できます</div>
           </div>
+          <div class="sb-prev-yt" id="sb-prev-yt" hidden>
+            <div class="sb-prev-yt-head"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1C4.5 20.5 12 20.5 12 20.5s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.8 15.5V8.5l6.3 3.5-6.3 3.5z"/></svg><span id="sb-prev-yt-text"></span></div>
+            <label><input type="checkbox" id="keep-prev-yt" checked><span data-i18n="submit.prev_yt_keep">ランキングに残す</span></label>
+            <div class="sb-prev-yt-guide">
+              <div><b class="must" data-i18n="submit.prev_yt_cond_k">条件</b><span data-i18n="submit.prev_yt_cond">編成、基本的な動きが同じであること</span></div>
+            </div>
+          </div>
         </div>
 
         <button type="submit" class="btn btn-primary btn-wide" id="submit-btn" data-i18n="submit.btn">投稿する</button>
@@ -203,7 +222,7 @@ ATTRIBUTES.forEach(attr => {
   label.className = 'sb-attr';
   label.style.setProperty('--ac', ATTR_COLOR[attr] || 'var(--text-secondary)');
   label.innerHTML = `<input type="radio" name="attribute" value="${attr}"><span>${t('attr.' + attr)}</span>`;
-  label.querySelector('input').addEventListener('change', loadMyScores);
+  label.querySelector('input').addEventListener('change', () => { updatePrevYt(); loadMyScores(); });
   attrContainer.appendChild(label);
 });
 
@@ -215,6 +234,21 @@ scoreInput.addEventListener('input', () => {
   const digits = getScoreValue().slice(0, 12);
   scoreInput.value = digits ? Number(digits).toLocaleString('en-US') : '';
 });
+
+// 前の動画の確認：選んだ属性のスコアに動画があり、新しい動画URLを入れていないときだけ出す
+function updatePrevYt() {
+  const box = document.getElementById('sb-prev-yt');
+  const attr = isSpSelected() ? 'SP' : document.querySelector('input[name="attribute"]:checked')?.value;
+  const cur = attr && myScores.find(s => s.attribute === attr && s.youtube_url);
+  const typed = document.getElementById('youtube-input').value.trim();
+  if (!cur || typed) { box.hidden = true; return; }
+  const was = box.hidden || box.dataset.key !== `${cur.event_id}:${attr}`;
+  box.dataset.key = `${cur.event_id}:${attr}`;
+  document.getElementById('sb-prev-yt-text').textContent = t('submit.prev_yt', formatScore(cur.youtube_score || cur.approved_score));
+  if (was) document.getElementById('keep-prev-yt').checked = true; // 属性を変えたら「残す」に戻す
+  box.hidden = false;
+}
+document.getElementById('youtube-input').addEventListener('input', updatePrevYt);
 
 function openYt() {
   document.getElementById('sb-yt-toggle').hidden = true;
@@ -359,12 +393,13 @@ async function loadMyScores() {
   const eventId = document.getElementById('event-select').value;
   const container = document.getElementById('my-scores');
   if (myScoresPollTimer) { clearInterval(myScoresPollTimer); myScoresPollTimer = null; }
-  if (!eventId) { container.innerHTML = ''; myScores = []; return; }
+  if (!eventId) { container.innerHTML = ''; myScores = []; updatePrevYt(); return; }
 
   try {
     const scores = await apiFetch(`/scores/my/${eventId}`);
     myScores = scores;
     renderMyScoresTable(scores, container);
+    updatePrevYt();
 
     // 承認待ちがある間だけ、AIによるバックグラウンド承認等を静かにポーリングして反映する
     if (scores.some(s => s.status === 'pending')) {
@@ -444,6 +479,7 @@ async function doSubmit(isAnon) {
   if (imageFile) formData.append('image', imageFile);
   const ytUrl = document.getElementById('youtube-input')?.value.trim();
   if (ytUrl) formData.append('youtube_url', ytUrl);
+  if (!ytUrl && !document.getElementById('sb-prev-yt').hidden && !document.getElementById('keep-prev-yt').checked) formData.append('keep_video', 'false');
 
   btn.disabled = true;
   btn.textContent = t('submit.btn_loading');

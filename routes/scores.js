@@ -41,7 +41,7 @@ router.post('/', authenticateToken, (req, res, next) => {
     next();
   });
 }, async (req, res) => {
-  const { event_id, attribute, score, is_anonymous, youtube_url } = req.body;
+  const { event_id, attribute, score, is_anonymous, youtube_url, keep_video } = req.body;
 
   if (!event_id || !attribute || score === undefined)
     return res.status(400).json({ error: '必須項目が不足しています' });
@@ -58,6 +58,8 @@ router.post('/', authenticateToken, (req, res, next) => {
   if (ytUrl && !/^https?:\/\/(www\.)?(youtube\.com\/(watch|shorts|live)|youtu\.be\/)/.test(ytUrl))
     return res.status(400).json({ error: 'YouTubeのURLのみ入力できます' });
   const ytScore = ytUrl ? parseInt(score) : null;
+  // 前の動画をランキングから外す（新しい動画を付けないときだけ。付けたときは新しい動画に入れ替わる）
+  const dropVideo = !ytUrl && (keep_video === 'false' || keep_video === false);
 
   try {
     // 投稿期間チェック
@@ -91,8 +93,8 @@ router.post('/', authenticateToken, (req, res, next) => {
     const scopeVal = !isInternal ? 'external' : 'public';
 
     const inserted = await pool.query(
-      `INSERT INTO scores (user_id, event_id, attribute, pending_score, pending_image_url, status, updated_at, is_anonymous, ranking_scope, pending_youtube_url, pending_youtube_score, ai_extracted_score, ai_match, ai_note)
-       VALUES ($1, $2, $3, $4, $5, 'pending', NOW(), $6, $7, $8, $9, NULL, NULL, NULL)
+      `INSERT INTO scores (user_id, event_id, attribute, pending_score, pending_image_url, status, updated_at, is_anonymous, ranking_scope, pending_youtube_url, pending_youtube_score, ai_extracted_score, ai_match, ai_note, pending_drop_video)
+       VALUES ($1, $2, $3, $4, $5, 'pending', NOW(), $6, $7, $8, $9, NULL, NULL, NULL, $10)
        ON CONFLICT (user_id, event_id, attribute) DO UPDATE SET
          pending_score = $4,
          pending_image_url = COALESCE($5, scores.pending_image_url),
@@ -101,12 +103,13 @@ router.post('/', authenticateToken, (req, res, next) => {
          ranking_scope = $7,
          pending_youtube_url = $8,
          pending_youtube_score = $9,
+         pending_drop_video = $10,
          ai_extracted_score = NULL,
          ai_match = NULL,
          ai_note = NULL,
          updated_at = NOW()
        RETURNING *`,
-      [req.user.id, event_id, attribute, scoreNum, imageUrl, event_type !== 'sp' && (event_type === 'seraph' ? scoreNum <= 139999 : event_type === 'score_attack_ex' ? scoreNum <= 1499999 : scoreNum <= 3299999) && (is_anonymous === 'true' || is_anonymous === true), scopeVal, ytUrl, ytScore]
+      [req.user.id, event_id, attribute, scoreNum, imageUrl, event_type !== 'sp' && (event_type === 'seraph' ? scoreNum <= 139999 : event_type === 'score_attack_ex' ? scoreNum <= 1499999 : scoreNum <= 3299999) && (is_anonymous === 'true' || is_anonymous === true), scopeVal, ytUrl, ytScore, dropVideo]
     );
     const scoreRow = inserted.rows[0];
 

@@ -765,6 +765,8 @@ const initDB = async () => {
       -- scripts/add-video-url.js, add-pending-youtube-url.js
       ALTER TABLE scores ADD COLUMN IF NOT EXISTS video_url TEXT;
       ALTER TABLE scores ADD COLUMN IF NOT EXISTS pending_youtube_url TEXT;
+      -- 動画なしで次のスコアを投稿するとき、前の動画をランキングから外すか（投稿画面で本人が選ぶ。承認のときに外す。動画ページの前の動画は残す）
+      ALTER TABLE scores ADD COLUMN IF NOT EXISTS pending_drop_video BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE scores ADD COLUMN IF NOT EXISTS pending_youtube_score INTEGER;
       -- scripts/add-title-tag.js
       ALTER TABLE titles ADD COLUMN IF NOT EXISTS tag VARCHAR(20);

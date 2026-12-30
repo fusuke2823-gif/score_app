@@ -276,6 +276,7 @@ async function loadPending() {
             ${item.approved_score ? `<div class="pq-prev">今の承認済み ${formatScore(item.approved_score)}　<b class="${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '+' : '−'}${formatScore(Math.abs(diff))}</b></div>` : '<div class="pq-prev">初めての投稿</div>'}
             <div class="pq-flags">
               ${item.ai_note ? `<span class="pq-flag ng">${PQ_WARN}${escHtml(item.ai_note)}</span>` : ''}
+              ${item.pending_drop_video && item.youtube_url && !item.pending_youtube_url ? `<span class="pq-flag dup" style="cursor:default">前の動画をランキングから外す（本人の選択）</span>` : ''}
               ${item.dup_image_url ? `<button class="pq-flag dup" onclick="openDupModal('${escHtml(item.pending_image_url||'')}','${escHtml(item.username)}','${escHtml(item.dup_image_url)}','${escHtml(item.dup_username||'')}')">${PQ_WARN}既存スコアと一致（比べる）</button>` : ''}
               ${item.attr_check ? aiAttrHTML(item.attr_check, item.attribute) : ''}
             </div>

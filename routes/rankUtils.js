@@ -280,14 +280,14 @@ async function approveScoreRow(client, scoreId, { overrideScore = null, override
         // 承認済みスコアがある枠への再投稿：元の枠の承認済みスコアは残し、保留中の投稿だけを付け替え先へ移す
         const ins = await client.query(
           `INSERT INTO scores (user_id, event_id, attribute, pending_score, pending_image_url, pending_youtube_url, pending_youtube_score,
-                               is_anonymous, ranking_scope, ai_extracted_score, ai_match, ai_note, status)
+                               is_anonymous, ranking_scope, ai_extracted_score, ai_match, ai_note, pending_drop_video, status)
            SELECT user_id, $2, $3, pending_score, pending_image_url, pending_youtube_url, pending_youtube_score,
-                  is_anonymous, ranking_scope, ai_extracted_score, ai_match, ai_note, 'pending'
+                  is_anonymous, ranking_scope, ai_extracted_score, ai_match, ai_note, pending_drop_video, 'pending'
            FROM scores WHERE id = $1 RETURNING id`,
           [scoreId, targetEvent, targetAttr]
         );
         await client.query(
-          `UPDATE scores SET pending_score = NULL, pending_image_url = NULL, pending_youtube_url = NULL, pending_youtube_score = NULL,
+          `UPDATE scores SET pending_score = NULL, pending_image_url = NULL, pending_youtube_url = NULL, pending_youtube_score = NULL, pending_drop_video = FALSE,
              status = 'approved', updated_at = NOW() WHERE id = $1`,
           [scoreId]
         );
@@ -298,6 +298,9 @@ async function approveScoreRow(client, scoreId, { overrideScore = null, override
     }
   }
 
+  // この承認で新しい動画が付くか（動画ページに書きこむのは新しい動画のときだけ。前の動画の行を新しいスコアで上書きしないように）
+  const newVideo = !clearYoutube && !!(await client.query('SELECT pending_youtube_url FROM scores WHERE id = $1', [scoreId])).rows[0]?.pending_youtube_url;
+  // 動画なしの投稿で、本人が「前の動画をランキングに残さない」を選んだものは外す（$2 と同じ扱い）
   const result = await client.query(
     `UPDATE scores SET
        approved_score = COALESCE($3, pending_score, approved_score),
@@ -307,11 +310,12 @@ async function approveScoreRow(client, scoreId, { overrideScore = null, override
        pending_image_url = NULL,
        status = 'approved',
        admin_note = $5,
-       youtube_url = CASE WHEN $2 THEN NULL ELSE COALESCE(pending_youtube_url, youtube_url) END,
-       youtube_score = CASE WHEN $2 THEN NULL ELSE COALESCE(pending_youtube_score, youtube_score) END,
-       video_url = CASE WHEN $2 THEN NULL ELSE COALESCE(pending_youtube_url, youtube_url) END,
+       youtube_url = CASE WHEN $2 OR (pending_drop_video AND pending_youtube_url IS NULL) THEN NULL ELSE COALESCE(pending_youtube_url, youtube_url) END,
+       youtube_score = CASE WHEN $2 OR (pending_drop_video AND pending_youtube_url IS NULL) THEN NULL ELSE COALESCE(pending_youtube_score, youtube_score) END,
+       video_url = CASE WHEN $2 OR (pending_drop_video AND pending_youtube_url IS NULL) THEN NULL ELSE COALESCE(pending_youtube_url, youtube_url) END,
        pending_youtube_url = NULL,
        pending_youtube_score = NULL,
+       pending_drop_video = FALSE,
        updated_at = NOW()
      WHERE id = $1
      RETURNING *`,
@@ -323,7 +327,7 @@ async function approveScoreRow(client, scoreId, { overrideScore = null, override
     throw err;
   }
   const score = result.rows[0];
-  if (!clearYoutube && score.video_url && ['public', 'external'].includes(score.ranking_scope)) {
+  if (newVideo && score.video_url && ['public', 'external'].includes(score.ranking_scope)) {
     await client.query(
       `INSERT INTO video_board (user_id, event_id, attribute, video_url, approved_image_url, approved_score, is_anonymous, ranking_scope)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
